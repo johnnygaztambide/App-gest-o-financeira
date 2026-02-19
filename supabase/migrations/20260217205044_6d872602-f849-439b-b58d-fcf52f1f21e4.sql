@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS monthly_report_enabled boolean DEFAULT false;
