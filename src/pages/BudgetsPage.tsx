@@ -29,39 +29,17 @@ const formatCurrency = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
 // SVG circular progress ring
-const CircularProgress = ({ pct, size = 72, stroke = 5, color = 'hsl(var(--primary))' }: { pct: number; size?: number; stroke?: number; color?: string }) => {
+const CircularProgress = ({ pct, size = 80, stroke = 6, color = '#00FF7F' }: { pct: number; size?: number; stroke?: number; color?: string }) => {
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
   const offset = circ - (Math.min(pct, 100) / 100) * circ;
   return (
     <svg width={size} height={size} className="transform -rotate-90">
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="hsl(var(--border))" strokeWidth={stroke} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#E5E7EB" strokeWidth={stroke} />
       <circle
         cx={size / 2} cy={size / 2} r={r} fill="none"
         stroke={color} strokeWidth={stroke} strokeLinecap="round"
         strokeDasharray={circ} strokeDashoffset={offset}
-        className="transition-all duration-1000"
-      />
-    </svg>
-  );
-};
-
-// Half-circle gauge for Monthly Budget
-const GaugeChart = ({ pct, size = 180 }: { pct: number; size?: number }) => {
-  const stroke = 12;
-  const r = (size - stroke) / 2;
-  const halfCirc = Math.PI * r;
-  const offset = halfCirc - (Math.min(pct, 100) / 100) * halfCirc;
-  return (
-    <svg width={size} height={size / 2 + 10} viewBox={`0 0 ${size} ${size / 2 + 10}`}>
-      <path
-        d={`M ${stroke / 2} ${size / 2} A ${r} ${r} 0 0 1 ${size - stroke / 2} ${size / 2}`}
-        fill="none" stroke="hsl(var(--border))" strokeWidth={stroke} strokeLinecap="round"
-      />
-      <path
-        d={`M ${stroke / 2} ${size / 2} A ${r} ${r} 0 0 1 ${size - stroke / 2} ${size / 2}`}
-        fill="none" stroke="hsl(var(--primary))" strokeWidth={stroke} strokeLinecap="round"
-        strokeDasharray={halfCirc} strokeDashoffset={offset}
         className="transition-all duration-1000"
       />
     </svg>
@@ -143,7 +121,7 @@ const BudgetsPage = () => {
 
   const totalExpenses = mostExpenses.reduce((s, e) => s + e.amount, 0);
 
-  // --- Handlers (unchanged logic) ---
+  // --- Handlers ---
   const startEditing = (budgetId: string, currentValue: number) => {
     setEditingBudgetId(budgetId);
     setEditingValue(String(currentValue));
@@ -157,9 +135,9 @@ const BudgetsPage = () => {
       catch { val = parseFloat(editingValue); }
       if (isNaN(val) || val <= 0) { setEditingBudgetId(null); return; }
       await updateBudget.mutateAsync({ id: budgetId, planned_amount: val });
-      toast({ title: 'Orçamento atualizado!' });
+      toast({ title: 'Budget updated!' });
     } catch (e: any) {
-      toast({ title: 'Erro', description: e.message, variant: 'destructive' });
+      toast({ title: 'Error', description: e.message, variant: 'destructive' });
     }
     setEditingBudgetId(null);
   };
@@ -169,8 +147,8 @@ const BudgetsPage = () => {
     try {
       await addBudget.mutateAsync({ category_id: categoryId, month: currentMonth.getMonth() + 1, year: currentMonth.getFullYear(), planned_amount: parseFloat(amount) });
       setShowAdd(false); setCategoryId(''); setAmount('');
-      toast({ title: 'Orçamento criado!' });
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+      toast({ title: 'Budget created!' });
+    } catch (e: any) { toast({ title: 'Error', description: e.message, variant: 'destructive' }); }
   };
 
   const handleSuggestAmount = async (catId: string) => {
@@ -182,11 +160,11 @@ const BudgetsPage = () => {
       const { data, error } = await supabase.from('transactions').select('amount').eq('type', 'expense').eq('category_id', catId)
         .gte('date', threeMonthsAgo.toISOString().split('T')[0]).lt('date', new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]);
       if (error) throw error;
-      if (!data || data.length === 0) { toast({ title: 'Sem histórico', description: 'Não há gastos nos últimos 3 meses nesta categoria.' }); return; }
+      if (!data || data.length === 0) { toast({ title: 'No history', description: 'No spending in the last 3 months for this category.' }); return; }
       const avg = Math.round(data.reduce((s, t) => s + Number(t.amount), 0) / 3);
       setAmount(String(avg));
-      toast({ title: 'Sugestão aplicada', description: `Média dos últimos 3 meses: ${formatCurrency(avg)}` });
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+      toast({ title: 'Suggestion applied', description: `3-month average: ${formatCurrency(avg)}` });
+    } catch (e: any) { toast({ title: 'Error', description: e.message, variant: 'destructive' }); }
     finally { setSuggestingId(null); }
   };
 
@@ -197,13 +175,13 @@ const BudgetsPage = () => {
       const prev = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1);
       const { data: prevBudgets, error } = await supabase.from('budgets').select('*').eq('user_id', user.id).eq('month', prev.getMonth() + 1).eq('year', prev.getFullYear());
       if (error) throw error;
-      if (!prevBudgets || prevBudgets.length === 0) { toast({ title: 'Sem orçamentos', description: 'Não há orçamentos no mês anterior.' }); return; }
+      if (!prevBudgets || prevBudgets.length === 0) { toast({ title: 'No budgets', description: 'No budgets in the previous month.' }); return; }
       const existingCatIds = new Set(budgets.map((b: any) => b.category_id));
       const toCopy = prevBudgets.filter(b => !existingCatIds.has(b.category_id));
-      if (toCopy.length === 0) { toast({ title: 'Nada a copiar', description: 'Todas as categorias já possuem orçamento neste mês.' }); return; }
+      if (toCopy.length === 0) { toast({ title: 'Nothing to copy', description: 'All categories already have a budget this month.' }); return; }
       for (const b of toCopy) { await addBudget.mutateAsync({ category_id: b.category_id!, month: currentMonth.getMonth() + 1, year: currentMonth.getFullYear(), planned_amount: Number(b.planned_amount) }); }
-      toast({ title: `${toCopy.length} orçamento(s) copiado(s)!` });
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+      toast({ title: `${toCopy.length} budget(s) copied!` });
+    } catch (e: any) { toast({ title: 'Error', description: e.message, variant: 'destructive' }); }
     finally { setCopying(false); }
   };
 
@@ -218,12 +196,12 @@ const BudgetsPage = () => {
       if (fetchErr) throw fetchErr;
       const existingCatIds = new Set((existingBudgets || []).map((b: any) => b.category_id));
       const toCopy = budgets.filter((b: any) => !existingCatIds.has(b.category_id));
-      if (toCopy.length === 0) { toast({ title: 'Nada a copiar', description: 'O próximo mês já possui todos os orçamentos.' }); setCopyingNext(false); return; }
+      if (toCopy.length === 0) { toast({ title: 'Nothing to copy', description: 'Next month already has all budgets.' }); setCopyingNext(false); return; }
       for (const b of toCopy) {
         await addBudget.mutateAsync({ category_id: (b as any).category_id!, month: nextMonth, year: nextYear, planned_amount: Number((b as any).planned_amount) });
       }
-      toast({ title: `${toCopy.length} orçamento(s) copiado(s) para o próximo mês!` });
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+      toast({ title: `${toCopy.length} budget(s) copied to next month!` });
+    } catch (e: any) { toast({ title: 'Error', description: e.message, variant: 'destructive' }); }
     finally { setCopyingNext(false); }
   };
 
@@ -234,13 +212,13 @@ const BudgetsPage = () => {
     const toBudget = budgets.find((b: any) => b.id === moveTo);
     if (!fromBudget || !toBudget) return;
     const available = Number((fromBudget as any).planned_amount) - getSpent((fromBudget as any).category_id);
-    if (val > available) { toast({ title: 'Saldo insuficiente', description: `Disponível: ${formatCurrency(available)}`, variant: 'destructive' }); return; }
+    if (val > available) { toast({ title: 'Insufficient balance', description: `Available: ${formatCurrency(available)}`, variant: 'destructive' }); return; }
     try {
       await updateBudget.mutateAsync({ id: moveFrom, planned_amount: Number((fromBudget as any).planned_amount) - val });
       await updateBudget.mutateAsync({ id: moveTo, planned_amount: Number((toBudget as any).planned_amount) + val });
-      toast({ title: 'Saldo transferido!', description: `${formatCurrency(val)} movido com sucesso.` });
+      toast({ title: 'Balance transferred!', description: `${formatCurrency(val)} moved successfully.` });
       setMoveDialog(false); setMoveFrom(''); setMoveTo(''); setMoveAmount('');
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    } catch (e: any) { toast({ title: 'Error', description: e.message, variant: 'destructive' }); }
   };
 
   // --- Loading ---
@@ -259,12 +237,12 @@ const BudgetsPage = () => {
   // Shared dialogs
   const renderDialogs = () => (
     <>
-      <ResponsiveSheet open={showAdd} onOpenChange={setShowAdd} title="Novo Orçamento">
+      <ResponsiveSheet open={showAdd} onOpenChange={setShowAdd} title="New Budget">
         <div className="space-y-4">
           <div>
-            <Label className="text-xs text-muted-foreground">Categoria</Label>
+            <Label className="text-xs text-muted-foreground">Category</Label>
             <Select value={categoryId} onValueChange={(v) => { setCategoryId(v); setAmount(''); }}>
-              <SelectTrigger className="mt-1 bg-secondary border-0 h-12 rounded-xl"><SelectValue placeholder="Selecione" /></SelectTrigger>
+              <SelectTrigger className="mt-1 bg-secondary border-0 h-12 rounded-xl"><SelectValue placeholder="Select" /></SelectTrigger>
               <SelectContent>
                 {expenseCategories.map(c => (
                   <SelectItem key={c.id} value={c.id}><span className="flex items-center gap-2"><span>{c.icon}</span>{c.name}</span></SelectItem>
@@ -274,40 +252,40 @@ const BudgetsPage = () => {
           </div>
           <div>
             <div className="flex items-center justify-between">
-              <Label className="text-xs text-muted-foreground">Valor planejado (R$)</Label>
+              <Label className="text-xs text-muted-foreground">Planned amount ($)</Label>
               {categoryId && (
                 <button onClick={() => handleSuggestAmount(categoryId)} disabled={suggestingId === categoryId} className="flex items-center gap-1 text-xs text-primary font-medium hover:underline">
-                  <Sparkles className="w-3 h-3" />{suggestingId === categoryId ? 'Calculando...' : 'Sugerir com base no histórico'}
+                  <Sparkles className="w-3 h-3" />{suggestingId === categoryId ? 'Calculating...' : 'Suggest based on history'}
                 </button>
               )}
             </div>
-            <Input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0,00" className="mt-1 bg-secondary border-0 h-12 rounded-xl" />
+            <Input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" className="mt-1 bg-secondary border-0 h-12 rounded-xl" />
           </div>
-          <Button onClick={handleAdd} disabled={addBudget.isPending} className="w-full h-12 rounded-xl gradient-primary text-primary-foreground font-semibold">
-            {addBudget.isPending ? 'Salvando...' : 'Criar Orçamento'}
+          <Button onClick={handleAdd} disabled={addBudget.isPending} className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
+            {addBudget.isPending ? 'Saving...' : 'Create Budget'}
           </Button>
         </div>
       </ResponsiveSheet>
 
       <Dialog open={moveDialog} onOpenChange={setMoveDialog}>
         <DialogContent className="rounded-2xl">
-          <DialogHeader><DialogTitle>Mover Saldo entre Orçamentos</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Move Balance Between Budgets</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label className="text-xs text-muted-foreground">De qual categoria</Label>
+              <Label className="text-xs text-muted-foreground">From which category</Label>
               <Select value={moveFrom} onValueChange={setMoveFrom}>
-                <SelectTrigger className="mt-1 bg-secondary border-0 h-12 rounded-xl"><SelectValue placeholder="Selecione" /></SelectTrigger>
+                <SelectTrigger className="mt-1 bg-secondary border-0 h-12 rounded-xl"><SelectValue placeholder="Select" /></SelectTrigger>
                 <SelectContent>
                   {budgets.map((b: any) => (
-                    <SelectItem key={b.id} value={b.id}>{b.category?.icon} {b.category?.name} — Disponível: {formatCurrency(Number(b.planned_amount) - getSpent(b.category_id))}</SelectItem>
+                    <SelectItem key={b.id} value={b.id}>{b.category?.icon} {b.category?.name} — Available: {formatCurrency(Number(b.planned_amount) - getSpent(b.category_id))}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Para qual categoria</Label>
+              <Label className="text-xs text-muted-foreground">To which category</Label>
               <Select value={moveTo} onValueChange={setMoveTo}>
-                <SelectTrigger className="mt-1 bg-secondary border-0 h-12 rounded-xl"><SelectValue placeholder="Selecione" /></SelectTrigger>
+                <SelectTrigger className="mt-1 bg-secondary border-0 h-12 rounded-xl"><SelectValue placeholder="Select" /></SelectTrigger>
                 <SelectContent>
                   {budgets.filter((b: any) => b.id !== moveFrom).map((b: any) => (
                     <SelectItem key={b.id} value={b.id}>{b.category?.icon} {b.category?.name}</SelectItem>
@@ -316,11 +294,11 @@ const BudgetsPage = () => {
               </Select>
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Valor (R$)</Label>
-              <Input type="number" value={moveAmount} onChange={e => setMoveAmount(e.target.value)} placeholder="0,00" className="mt-1 bg-secondary border-0 h-12 rounded-xl" />
+              <Label className="text-xs text-muted-foreground">Amount ($)</Label>
+              <Input type="number" value={moveAmount} onChange={e => setMoveAmount(e.target.value)} placeholder="0.00" className="mt-1 bg-secondary border-0 h-12 rounded-xl" />
             </div>
-            <Button onClick={handleMoveBalance} disabled={!moveFrom || !moveTo || !moveAmount} className="w-full h-12 rounded-xl gradient-primary text-primary-foreground font-semibold">
-              Transferir Saldo
+            <Button onClick={handleMoveBalance} disabled={!moveFrom || !moveTo || !moveAmount} className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold">
+              Transfer Balance
             </Button>
           </div>
         </DialogContent>
@@ -331,13 +309,13 @@ const BudgetsPage = () => {
         onOpenChange={() => setDeleteId(null)}
         onConfirm={async () => {
           if (deleteId) {
-            try { await deleteBudget.mutateAsync(deleteId); toast({ title: 'Orçamento removido' }); }
-            catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+            try { await deleteBudget.mutateAsync(deleteId); toast({ title: 'Budget removed' }); }
+            catch (e: any) { toast({ title: 'Error', description: e.message, variant: 'destructive' }); }
             setDeleteId(null);
           }
         }}
-        title="Excluir orçamento"
-        description="Deseja excluir este orçamento? Essa ação não pode ser desfeita."
+        title="Delete budget"
+        description="Do you want to delete this budget? This action cannot be undone."
         isPending={deleteBudget.isPending}
       />
     </>
@@ -346,68 +324,61 @@ const BudgetsPage = () => {
   // ==================== DESKTOP VIEW ====================
   if (!isMobile) {
     return (
-      <div className="p-6 lg:p-8 max-w-[1400px] mx-auto">
+      <div className="p-6 lg:p-8 max-w-[1600px] mx-auto">
         {/* Header */}
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h1 className="font-display text-2xl font-bold tracking-tight">Orçamentos</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Crie e acompanhe seus orçamentos</p>
+        <div className="mb-6">
+          <div className="mb-4">
+            <h1 className="font-display text-3xl font-bold tracking-tight">Budget</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">Create and track your budgets</p>
           </div>
-          <div className="flex items-center gap-2">
-            {budgets.length > 1 && (
-              <Button onClick={() => setMoveDialog(true)} variant="outline" size="sm" className="rounded-xl gap-1.5 text-xs">
-                <ArrowRightLeft className="w-3.5 h-3.5" /> Mover
-              </Button>
-            )}
-            <Button onClick={handleCopyFromPrevious} disabled={copying} variant="outline" size="sm" className="rounded-xl gap-1.5 text-xs">
-              <CopyPlus className="w-3.5 h-3.5" /> {copying ? 'Copiando...' : 'Copiar Anterior'}
+
+          {/* Toolbar com filtros e botão Add new budget à direita */}
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2 flex-wrap">
+              {/* Month selector */}
+              <div className="flex items-center gap-2 bg-secondary border rounded-xl px-3 py-2 text-sm">
+                <Calendar className="w-4 h-4" />
+                <div className="scale-90 origin-left"><MonthSelector /></div>
+              </div>
+
+              {/* Status dropdown */}
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as any)}
+                className="bg-secondary border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none pr-8 cursor-pointer"
+              >
+                <option value="all">Status</option>
+                <option value="on_track">On Track</option>
+                <option value="attention">Need Attention</option>
+              </select>
+
+              {/* Amount dropdown */}
+              <select className="bg-secondary border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 appearance-none pr-8 cursor-pointer">
+                <option>Amount</option>
+              </select>
+
+              {/* Reset all */}
+              <button className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+                <ArrowUpDown className="w-4 h-4" />
+                <span>Reset all</span>
+              </button>
+            </div>
+
+            {/* Botão Add new budget no canto superior direito */}
+            <Button onClick={() => setShowAdd(true)} className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl gap-2 px-4">
+              <Plus className="w-4 h-4" /> Add new budget
             </Button>
-            <Button onClick={handleCopyToNext} disabled={copyingNext} variant="outline" size="sm" className="rounded-xl gap-1.5 text-xs">
-              <ArrowRight className="w-3.5 h-3.5" /> {copyingNext ? 'Copiando...' : 'Copiar p/ próximo'}
-            </Button>
-            <Button onClick={() => setShowAdd(true)} className="gradient-primary text-primary-foreground rounded-xl gap-2">
-              <Plus className="w-4 h-4" /> Novo Orçamento
-            </Button>
+          </div>
+
+          {/* Items count */}
+          <div className="mt-3">
+            <span className="text-xs text-muted-foreground">{filteredBudgets.length} items</span>
           </div>
         </div>
 
-        {/* Filter toolbar */}
-        <div className="flex items-center gap-3 mb-2 flex-wrap">
-          <div className="flex items-center gap-1.5 text-xs border rounded-lg px-3 py-1.5 text-muted-foreground">
-            <Calendar className="w-3 h-3" />
-            <div className="scale-90 origin-left"><MonthSelector /></div>
-          </div>
-          <button className="flex items-center gap-1.5 text-xs border rounded-lg px-3 py-1.5 hover:bg-secondary transition-colors text-muted-foreground">
-            <ArrowUpDown className="w-3 h-3" /> Ordenar: Padrão
-          </button>
-          <button className="flex items-center gap-1.5 text-xs border rounded-lg px-3 py-1.5 hover:bg-secondary transition-colors text-muted-foreground">
-            <SlidersHorizontal className="w-3 h-3" />
-          </button>
-        </div>
-
-        {/* Status pills */}
-        <div className="flex items-center gap-2 mb-4 flex-wrap">
-          {statusFilter !== 'all' && (
-            <span className="flex items-center gap-1 text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full font-medium">
-              {statusFilter === 'on_track' ? 'No caminho' : 'Atenção'}
-              <button onClick={() => setStatusFilter('all')}><X className="w-3 h-3" /></button>
-            </span>
-          )}
-          {statusFilter !== 'on_track' && (
-            <button onClick={() => setStatusFilter('on_track')} className="text-xs text-muted-foreground hover:text-foreground">Status: No caminho ↓</button>
-          )}
-          {statusFilter !== 'attention' && (
-            <button onClick={() => setStatusFilter('attention')} className="text-xs text-muted-foreground hover:text-foreground">Status: Atenção ↓</button>
-          )}
-          {statusFilter !== 'all' && (
-            <button onClick={() => setStatusFilter('all')} className="text-xs text-muted-foreground hover:text-foreground ml-2">Limpar filtros</button>
-          )}
-          <span className="text-xs text-muted-foreground ml-auto">{filteredBudgets.length} itens</span>
-        </div>
-
-        {/* Main 3-column layout */}
+        {/* Main layout: cards (left) + sidebar (right) */}
         <div className="grid grid-cols-12 gap-6">
-          {/* Budget cards (left, 8 cols) */}
+          {/* Budget cards (left) */}
           <div className="col-span-8">
             {filteredBudgets.length > 0 ? (
               <div className="grid grid-cols-2 gap-4">
@@ -430,12 +401,12 @@ const BudgetsPage = () => {
                     >
                       {/* Title + edit icon */}
                       <div className="flex items-center justify-between mb-4">
-                        <h3 className="font-semibold text-sm">{cat?.icon} {cat?.name || 'Categoria'}</h3>
+                        <h3 className="font-semibold text-base">{cat?.icon} {cat?.name || 'Category'}</h3>
                         <button
                           onClick={() => startEditing(b.id, planned)}
-                          className="p-1 rounded-lg hover:bg-secondary transition-colors"
+                          className="p-1.5 rounded-lg hover:bg-secondary transition-colors"
                         >
-                          <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
+                          <Pencil className="w-4 h-4 text-muted-foreground" />
                         </button>
                       </div>
 
@@ -446,20 +417,20 @@ const BudgetsPage = () => {
                           <CircularProgress
                             pct={pct}
                             size={72}
-                            stroke={5}
+                            stroke={6}
                             color={isOnTrack ? 'hsl(var(--primary))' : '#ef4444'}
                           />
                           <div className="absolute inset-0 flex flex-col items-center justify-center">
-                            <p className="text-[9px] text-muted-foreground">{pct.toFixed(0)}% gasto</p>
-                            <p className="text-xs font-bold">
-                              {showValues ? formatCurrency(spent).replace('R$\u00a0', 'R$ ') : '••••'}
+                            <p className="text-[8px] text-muted-foreground leading-none">{pct.toFixed(0)}% spent</p>
+                            <p className="text-xs font-semibold mt-1">
+                              {showValues ? formatCurrency(spent) : '••••'}
                             </p>
                           </div>
                         </div>
 
                         {/* Left amount */}
-                        <div>
-                          <p className="text-[10px] text-muted-foreground mb-0.5">Restante</p>
+                        <div className="flex-1">
+                          <p className="text-xs text-muted-foreground mb-1">Left</p>
                           {isEditing ? (
                             <input
                               ref={editInputRef}
@@ -468,21 +439,16 @@ const BudgetsPage = () => {
                               onChange={e => setEditingValue(e.target.value)}
                               onBlur={() => saveInlineEdit(b.id)}
                               onKeyDown={e => { if (e.key === 'Enter') saveInlineEdit(b.id); if (e.key === 'Escape') setEditingBudgetId(null); }}
-                              className="w-24 bg-secondary border border-primary/30 rounded px-1 py-0.5 text-lg font-bold focus:outline-none focus:ring-1 focus:ring-primary"
+                              className="w-full bg-secondary border border-primary/30 rounded px-2 py-1 text-2xl font-bold focus:outline-none focus:ring-2 focus:ring-primary"
                               autoFocus
                             />
                           ) : (
-                            <>
-                              <span className="text-xl font-bold font-display">
-                                {showValues ? formatCurrency(Math.max(0, remaining)).split(',')[0] : '••••'}
+                            <div className="flex items-baseline gap-1">
+                              <span className="text-2xl font-bold font-display">
+                                {showValues ? formatCurrency(Math.max(0, remaining)) : '••••'}
                               </span>
-                              {showValues && (
-                                <span className="text-xl font-bold text-muted-foreground/40">
-                                  ,{formatCurrency(Math.max(0, remaining)).split(',')[1]}
-                                </span>
-                              )}
-                              <span className="text-xs text-muted-foreground ml-0.5">/{showValues ? formatCurrency(planned) : '••••'}</span>
-                            </>
+                              <span className="text-sm text-muted-foreground">/{showValues ? formatCurrency(planned) : '••••'}</span>
+                            </div>
                           )}
                         </div>
                       </div>
@@ -490,23 +456,23 @@ const BudgetsPage = () => {
                       {/* Status badge */}
                       <div className="mt-3">
                         {isOnTrack ? (
-                          <span className="flex items-center gap-1 text-[11px] text-emerald-600 font-medium">
-                             <CheckCircle2 className="w-3 h-3" /> no caminho
+                          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 font-medium bg-emerald-50/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                             <CheckCircle2 className="w-3 h-3" /> on track
                           </span>
                         ) : (
-                          <span className="flex items-center gap-1 text-[11px] text-red-500 font-medium">
-                             <AlertTriangle className="w-3 h-3" /> atenção
+                          <span className="inline-flex items-center gap-1 text-[11px] text-amber-600 font-medium bg-amber-50/10 px-2.5 py-1 rounded-full border border-amber-500/20">
+                             <AlertTriangle className="w-3 h-3" /> need attention
                           </span>
                         )}
                       </div>
 
                       {/* Delete on hover */}
-                      <div className="absolute top-2 right-10 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <button onClick={() => navigate(`/transactions?category=${b.category_id}`)} className="p-1 rounded-lg hover:bg-secondary">
-                          <Eye className="w-3 h-3 text-muted-foreground" />
+                          <Eye className="w-3.5 h-3.5 text-muted-foreground" />
                         </button>
                         <button onClick={() => setDeleteId(b.id)} className="p-1 rounded-lg hover:bg-destructive/10">
-                          <Trash2 className="w-3 h-3 text-destructive" />
+                          <Trash2 className="w-3.5 h-3.5 text-destructive" />
                         </button>
                       </div>
                     </motion.div>
@@ -516,15 +482,15 @@ const BudgetsPage = () => {
             ) : budgets.length === 0 ? (
               <div className="bg-card rounded-2xl border p-12 text-center">
                 <PieChart className="w-16 h-16 mx-auto mb-4 text-primary/20" />
-                 <h3 className="text-lg font-semibold mb-1">Nenhum orçamento definido</h3>
-                 <p className="text-sm text-muted-foreground mb-6">Defina limites para suas categorias e controle seus gastos</p>
-                 <Button onClick={() => setShowAdd(true)} className="gradient-primary text-primary-foreground rounded-xl gap-2">
-                   <Plus className="w-4 h-4" /> Novo Orçamento
+                 <h3 className="text-lg font-semibold mb-1">No budgets defined</h3>
+                 <p className="text-sm text-muted-foreground mb-6">Set limits for your categories and control your spending</p>
+                 <Button onClick={() => setShowAdd(true)} className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl gap-2">
+                   <Plus className="w-4 h-4" /> Add new budget
                  </Button>
               </div>
             ) : (
               <div className="bg-card rounded-2xl border p-8 text-center text-muted-foreground">
-                <p className="text-sm">Nenhum orçamento corresponde ao filtro</p>
+                <p className="text-sm">No budgets match the filter</p>
               </div>
             )}
           </div>
@@ -537,54 +503,60 @@ const BudgetsPage = () => {
               animate={{ opacity: 1, y: 0 }}
               className="bg-card rounded-2xl border p-6"
             >
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="font-semibold text-base">Orçamento Mensal</h3>
-                <button className="p-1 rounded-lg hover:bg-secondary">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-semibold text-base">Monthly budget</h3>
+                <button className="p-1.5 rounded-lg hover:bg-secondary">
                   <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
                 </button>
               </div>
 
               <div className="mb-1">
-                <span className="text-2xl font-bold font-display">
-                  {showValues ? formatCurrency(totalPlanned).split(',')[0] : '••••••'}
+                <span className="text-3xl font-bold font-display">
+                  {showValues ? formatCurrency(totalPlanned) : '••••'}
                 </span>
-                {showValues && (
-                  <span className="text-2xl font-bold text-muted-foreground/40">
-                    ,{formatCurrency(totalPlanned).split(',')[1]}
-                  </span>
-                )}
               </div>
 
               {overallPct < 80 ? (
-                <span className="flex items-center gap-1 text-[11px] text-emerald-600 font-medium mb-4">
-                  <CheckCircle2 className="w-3 h-3" /> no caminho
+                <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 font-medium bg-emerald-50/10 px-2.5 py-1 rounded-full border border-emerald-500/20 mb-4">
+                  <CheckCircle2 className="w-3 h-3" /> on track
                 </span>
               ) : (
-                <span className="flex items-center gap-1 text-[11px] text-red-500 font-medium mb-4">
-                  <AlertTriangle className="w-3 h-3" /> atenção
+                <span className="inline-flex items-center gap-1 text-[11px] text-amber-600 font-medium bg-amber-50/10 px-2.5 py-1 rounded-full border border-amber-500/20 mb-4">
+                  <AlertTriangle className="w-3 h-3" /> attention
                 </span>
               )}
 
-              <div className="relative flex justify-center">
-                <GaugeChart pct={overallPct} size={180} />
-                {/* Labels at gauge ends */}
-                <div className="absolute bottom-0 left-2 text-right">
-                  <p className="text-[9px] text-muted-foreground">{overallPct.toFixed(0)}% gasto</p>
-                </div>
-                <div className="absolute bottom-0 right-2 text-left">
-                  <p className="text-xs font-bold">{showValues ? formatCurrency(totalPlanned) : '••••'}</p>
+              {/* Gauge chart semi-circular - EXATAMENTE como na imagem */}
+              <div className="relative flex justify-center mt-6 mb-4">
+                <svg width="200" height="120" viewBox="0 0 200 120">
+                  {/* Background arc - arco cinza claro */}
+                  <path
+                    d="M 10 110 A 90 90 0 0 1 190 110"
+                    fill="none" stroke="hsl(var(--muted))" strokeWidth="16" strokeLinecap="round"
+                  />
+                  {/* Progress arc - arco roxo */}
+                  <path
+                    d="M 10 110 A 90 90 0 0 1 190 110"
+                    fill="none" stroke="hsl(var(--primary))" strokeWidth="16" strokeLinecap="round"
+                    strokeDasharray="283"
+                    strokeDashoffset={283 - (283 * overallPct) / 100}
+                    className="transition-all duration-1000"
+                  />
+                </svg>
+                
+                {/* Labels sobre o gauge */}
+                <div className="absolute bottom-4 right-8 text-right">
+                  <p className="text-[10px] text-muted-foreground">{(100 - overallPct).toFixed(0)}% left</p>
+                  <p className="text-sm font-semibold">{showValues ? formatCurrency(totalPlanned - totalSpent) : '••••'}</p>
                 </div>
               </div>
 
-              <div className="text-center -mt-2">
-                <span className="text-xl font-bold font-display">
-                  {showValues ? formatCurrency(totalSpent).split(',')[0] : '••••'}
+              {/* Spent amount centered */}
+              <div className="text-center mt-2">
+                <p className="text-xs text-muted-foreground mb-1">{overallPct.toFixed(0)}% spent</p>
+                <span className="text-2xl font-bold font-display">
+                  {showValues ? formatCurrency(totalSpent) : '••••'}
                 </span>
-                {showValues && (
-                  <span className="text-xl font-bold text-muted-foreground/40">
-                    ,{formatCurrency(totalSpent).split(',')[1]}
-                  </span>
-                )}
               </div>
             </motion.div>
 
@@ -596,30 +568,37 @@ const BudgetsPage = () => {
               className="bg-card rounded-2xl border p-6"
             >
               <div className="flex items-center justify-between mb-4">
-                 <h3 className="font-semibold text-base">Maiores Despesas</h3>
-                 <span className="text-xs text-muted-foreground">Este mês</span>
+                 <h3 className="font-semibold text-base">Most expenses</h3>
+                 <select className="text-xs bg-secondary border rounded-lg px-2 py-1.5 text-muted-foreground cursor-pointer">
+                   <option>This month</option>
+                 </select>
               </div>
 
               <div className="space-y-3">
                 {mostExpenses.map((exp, idx) => {
-                  const pctOfTotal = totalExpenses > 0 ? (exp.amount / totalExpenses) * 100 : 0;
+                  // Variação percentual (placeholder - em produção calcularia mês anterior)
+                  const pctChange = ((exp.amount / (totalExpenses / mostExpenses.length)) - 1) * 100;
+                  const isPositive = pctChange >= 0;
                   return (
-                    <div key={idx} className="flex items-center justify-between">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="text-base flex-shrink-0">{exp.icon}</span>
+                    <div key={idx} className="flex items-center justify-between py-1">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                          <span className="text-sm">{exp.icon}</span>
+                        </div>
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold">{showValues ? formatCurrency(exp.amount) : '••••'}</p>
-                          <p className="text-[10px] text-muted-foreground truncate">{exp.name}</p>
+                          <p className="text-sm font-semibold">{showValues ? formatCurrency(exp.amount) : '••••'}</p>
+                          <p className="text-xs text-muted-foreground truncate">{exp.name}</p>
                         </div>
                       </div>
-                      <span className="flex items-center gap-0.5 text-xs font-medium text-red-500 flex-shrink-0">
-                        <TrendingUp className="w-3 h-3" /> {pctOfTotal.toFixed(1)}%
+                      <span className={`inline-flex items-center gap-0.5 text-[11px] font-medium px-2 py-1 rounded-full ${isPositive ? 'text-red-600 bg-red-50/10' : 'text-emerald-600 bg-emerald-50/10'} flex-shrink-0`}>
+                        {isPositive ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                        {isPositive ? '↑' : '↓'} {Math.abs(pctChange).toFixed(1)}%
                       </span>
                     </div>
                   );
                 })}
                 {mostExpenses.length === 0 && (
-                  <p className="text-xs text-muted-foreground text-center py-4">Nenhuma despesa neste mês</p>
+                  <p className="text-xs text-muted-foreground text-center py-4">No expenses this month</p>
                 )}
               </div>
             </motion.div>
@@ -636,18 +615,18 @@ const BudgetsPage = () => {
     <div className="min-h-screen bg-background pb-24">
       <div className="px-5 pt-8 md:pt-0">
         <div className="flex items-center justify-between mb-4">
-          <h1 className="font-display text-2xl font-bold">Orçamentos</h1>
+          <h1 className="font-display text-2xl font-bold">Budget</h1>
           <div className="flex items-center gap-2">
             {budgets.length > 1 && (
               <Button onClick={() => setMoveDialog(true)} size="sm" variant="outline" className="rounded-xl gap-1.5 text-xs">
-                <ArrowRightLeft className="w-3.5 h-3.5" /> Mover
+                <ArrowRightLeft className="w-3.5 h-3.5" /> Move
               </Button>
             )}
             <Button onClick={handleCopyFromPrevious} disabled={copying} size="sm" variant="outline" className="rounded-xl gap-1.5 text-xs">
-              <CopyPlus className="w-3.5 h-3.5" /> {copying ? 'Copiando...' : 'Copiar Anterior'}
+              <CopyPlus className="w-3.5 h-3.5" /> {copying ? 'Copying...' : 'Copy Previous'}
             </Button>
-            <Button onClick={() => setShowAdd(true)} size="sm" className="gradient-primary text-primary-foreground rounded-xl">
-              <Plus className="w-4 h-4 mr-1" /> Novo
+            <Button onClick={() => setShowAdd(true)} size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl">
+              <Plus className="w-4 h-4 mr-1" /> New
             </Button>
           </div>
         </div>
@@ -659,7 +638,7 @@ const BudgetsPage = () => {
         {budgets.length > 0 && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="glass-card rounded-2xl p-4 mb-5">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium">Consumo Total</span>
+              <span className="text-sm font-medium">Total Consumption</span>
               <span className="text-sm text-muted-foreground">
                 {showValues ? formatCurrency(totalSpent) : '••••'} / {showValues ? formatCurrency(totalPlanned) : '••••'}
               </span>
@@ -668,7 +647,7 @@ const BudgetsPage = () => {
               <motion.div initial={{ width: 0 }} animate={{ width: `${overallPct}%` }} transition={{ duration: 1 }}
                 className={`h-full rounded-full ${overallPct > 90 ? 'bg-expense' : overallPct > 70 ? 'bg-warning' : 'bg-income'}`} />
             </div>
-            <p className="text-xs text-muted-foreground mt-1 text-right">{overallPct.toFixed(0)}% utilizado</p>
+            <p className="text-xs text-muted-foreground mt-1 text-right">{overallPct.toFixed(0)}% used</p>
           </motion.div>
         )}
 
@@ -688,10 +667,10 @@ const BudgetsPage = () => {
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <span className="text-lg">{cat?.icon || '📦'}</span>
-                    <span className="font-medium text-sm">{cat?.name || 'Categoria'}</span>
+                    <span className="font-medium text-sm">{cat?.name || 'Category'}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button onClick={() => navigate(`/transactions?category=${b.category_id}`)} className="p-1 rounded-lg hover:bg-secondary" title="Ver lançamentos">
+                    <button onClick={() => navigate(`/transactions?category=${b.category_id}`)} className="p-1 rounded-lg hover:bg-secondary" title="View transactions">
                       <Eye className="w-3.5 h-3.5 text-muted-foreground" />
                     </button>
                     <button onClick={() => setDeleteId(b.id)} className="p-1 rounded-lg hover:bg-destructive/10">
@@ -710,17 +689,17 @@ const BudgetsPage = () => {
                         onBlur={() => saveInlineEdit(b.id)} onKeyDown={e => { if (e.key === 'Enter') saveInlineEdit(b.id); if (e.key === 'Escape') setEditingBudgetId(null); }}
                         className="inline-block w-24 bg-secondary border border-primary/30 rounded px-1 py-0.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-primary" autoFocus />
                     ) : (
-                      <button onClick={() => startEditing(b.id, planned)} className="hover:text-primary hover:underline cursor-pointer transition-colors" title="Clique para editar">
+                      <button onClick={() => startEditing(b.id, planned)} className="hover:text-primary hover:underline cursor-pointer transition-colors" title="Click to edit">
                         {formatCurrency(planned)}
                       </button>
                     )}
                   </span>
                   <div className="text-right">
                     <span className={`text-xs font-medium ${remaining >= 0 ? 'text-income' : 'text-expense'}`}>
-                      {showValues ? (remaining >= 0 ? `Resta ${formatCurrency(remaining)}` : `Excedeu ${formatCurrency(Math.abs(remaining))}`) : '••••'}
+                      {showValues ? (remaining >= 0 ? `Left ${formatCurrency(remaining)}` : `Exceeded ${formatCurrency(Math.abs(remaining))}`) : '••••'}
                     </span>
                     {remaining > 0 && isCurrentMonth && (
-                      <p className="text-[10px] text-muted-foreground">{showValues ? `${formatCurrency(dailyRemaining)}/dia restante` : '••••'}</p>
+                      <p className="text-[10px] text-muted-foreground">{showValues ? `${formatCurrency(dailyRemaining)}/day remaining` : '••••'}</p>
                     )}
                   </div>
                 </div>
@@ -732,8 +711,8 @@ const BudgetsPage = () => {
         {budgets.length === 0 && (
           <div className="text-center py-12 text-muted-foreground">
             <PieChart className="w-12 h-12 mx-auto mb-3 opacity-30" />
-            <p className="text-sm">Nenhum orçamento definido</p>
-            <p className="text-xs mt-1">Defina limites para controlar seus gastos</p>
+            <p className="text-sm">No budgets defined</p>
+            <p className="text-xs mt-1">Set limits to control your spending</p>
           </div>
         )}
       </div>

@@ -8,7 +8,7 @@ import { EditTransactionSheet } from '@/components/EditTransactionSheet';
 import { CSVImportDialog } from '@/components/CSVImportDialog';
 import { AddTransactionSheet } from '@/components/AddTransactionSheet';
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
-import { Check, Clock, Trash2, Search, Filter, X, Tag, Pencil, Copy, MoreHorizontal, CheckSquare, Square, FolderEdit, TagIcon, CheckCheck, Trash, Upload, Undo2, DollarSign, Plus, ArrowUpDown, SlidersHorizontal } from 'lucide-react';
+import { Check, Clock, Trash2, Search, Filter, X, Tag, Pencil, Copy, MoreHorizontal, CheckSquare, Square, FolderEdit, TagIcon, CheckCheck, Trash, Upload, Undo2, DollarSign, Plus, ArrowUpDown, SlidersHorizontal, Calendar, ArrowUpRight, ArrowDownRight, ArrowLeftRight, ChevronUp, ChevronDown } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
@@ -20,8 +20,169 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useState, useEffect } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { useState, useEffect, useMemo } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { EmptyState } from '@/components/EmptyState';
+import { Receipt } from 'lucide-react';
+
+// Animation variants for filter pills
+const filterPillVariants = {
+  initial: { opacity: 0, scale: 0.95, y: 5 },
+  animate: { opacity: 1, scale: 1, y: 0 },
+  hover: { scale: 1.03, transition: { type: 'spring', stiffness: 400, damping: 20 } },
+  tap: { scale: 0.97 }
+};
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.05,
+      delayChildren: 0.1
+    }
+  }
+};
+
+// Date range picker component for filter bar
+const DateRangePicker = ({ value, onChange }: { value: any; onChange: (v: string) => void }) => {
+  const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  
+  // Handle different value formats
+  let year: number, month: number;
+  if (typeof value === 'string' && value.includes('-')) {
+    [year, month] = value.split('-').map(Number);
+  } else if (value instanceof Date) {
+    year = value.getFullYear();
+    month = value.getMonth() + 1;
+  } else {
+    const now = new Date();
+    year = now.getFullYear();
+    month = now.getMonth() + 1;
+  }
+  
+  const lastDay = new Date(year, month, 0).getDate();
+  
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button className="inline-flex items-center gap-2 px-3 py-2 rounded-full border bg-card text-sm font-medium hover:bg-muted/50 transition-colors">
+          <Calendar className="w-4 h-4 text-muted-foreground" />
+          <span>01 {months[month - 1]} - {lastDay} {months[month - 1]} {year}</span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-2">
+        <div className="flex items-center gap-2">
+          <select
+            value={year}
+            onChange={(e) => onChange(`${e.target.value}-${String(month).padStart(2, '0')}`)}
+            className="text-sm border rounded-lg px-2 py-1.5 bg-background"
+          >
+            {Array.from({ length: 5 }, (_, i) => year - 2 + i).map(y => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
+          <select
+            value={month}
+            onChange={(e) => onChange(`${year}-${String(Number(e.target.value)).padStart(2, '0')}`)}
+            className="text-sm border rounded-lg px-2 py-1.5 bg-background"
+          >
+            {months.map((m, i) => (
+              <option key={i + 1} value={i + 1}>{m}</option>
+            ))}
+          </select>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+};
+
+// Filter pill component
+type FilterType = 'all' | 'income' | 'expense' | 'transfer';
+
+const FilterPill = ({ 
+  label, 
+  active, 
+  onClick, 
+  onRemove,
+  icon,
+  variant,
+  expanded
+}: { 
+  label: string; 
+  active?: boolean; 
+  onClick?: () => void;
+  onRemove?: () => void;
+  icon?: React.ReactNode;
+  variant?: 'default' | 'primary';
+  expanded?: boolean;
+}) => {
+  if (variant === 'primary' && active) {
+    return (
+      <motion.div 
+        variants={filterPillVariants}
+        initial="initial"
+        animate="animate"
+        whileHover="hover"
+        whileTap="tap"
+        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-500/10 text-emerald-400 text-sm font-medium border border-emerald-500/20 transition-all"
+      >
+        {icon}
+        {label}
+        <motion.button 
+          onClick={onRemove} 
+          className="hover:text-emerald-300 transition-colors"
+          whileHover={{ scale: 1.2, rotate: 90 }}
+          whileTap={{ scale: 0.8 }}
+        >
+          <X className="w-3.5 h-3.5" />
+        </motion.button>
+      </motion.div>
+    );
+  }
+  
+  return (
+    <motion.button
+      onClick={onClick}
+      variants={filterPillVariants}
+      initial="initial"
+      animate="animate"
+      whileHover="hover"
+      whileTap="tap"
+      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-sm font-medium transition-all duration-200 ${
+        active 
+          ? 'bg-primary/15 text-primary border-primary/30 shadow-sm' 
+          : expanded
+            ? 'bg-muted/60 text-foreground border-border/60 shadow-sm'
+            : 'bg-muted/30 text-muted-foreground/80 border-border/40 hover:bg-muted/50 hover:text-foreground hover:border-border/60'
+      }`}
+    >
+      {icon}
+      {label}
+      {expanded && <ChevronUp className="w-3 h-3" />}
+      {!expanded && !active && <ChevronDown className="w-3 h-3 opacity-50" />}
+    </motion.button>
+  );
+};
+
+// Filter popover component for advanced filtering
+const FilterPopover = ({ 
+  trigger, 
+  children 
+}: { 
+  trigger: React.ReactNode; 
+  children: React.ReactNode;
+}) => (
+  <Popover>
+    <PopoverTrigger asChild>
+      {trigger}
+    </PopoverTrigger>
+    <PopoverContent className="w-56 p-3 space-y-2 bg-card border shadow-lg rounded-xl">
+      {children}
+    </PopoverContent>
+  </Popover>
+);
 
 const formatCurrency = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
@@ -95,7 +256,7 @@ const TransactionsPage = () => {
   const urlCategory = searchParams.get('category');
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterType, setFilterType] = useState('all');
+  const [filterType, setFilterType] = useState<FilterType>('all');
   const [filterCategory, setFilterCategory] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterMinAmount, setFilterMinAmount] = useState('');
@@ -105,6 +266,18 @@ const TransactionsPage = () => {
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [sortField, setSortField] = useState<'date' | 'amount'>('date');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  
+  // New state for expanded filter popovers
+  const [activeFilterPopovers, setActiveFilterPopovers] = useState<Set<string>>(new Set());
+  
+  const toggleFilterPopover = (name: string) => {
+    setActiveFilterPopovers(prev => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  };
 
   // Saved filters
   type SavedFilter = { name: string; type: string; category: string; status: string; minAmount: string; maxAmount: string; accountId: string; };
@@ -333,122 +506,296 @@ const TransactionsPage = () => {
   // ──── DESKTOP VIEW ────
   if (!isMobile) {
     return (
-      <div className="p-6 lg:p-8 max-w-[1400px] mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <h1 className="font-display text-2xl font-bold tracking-tight">Transações</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Visão geral das suas atividades</p>
-        </div>
-
-        {/* Action bar */}
+      <div className="p-4 lg:p-6 max-w-[1600px] mx-auto">
+        {/* Header with date range and action buttons */}
         <div className="flex items-center justify-between mb-4 gap-4">
           <div className="flex items-center gap-3">
-            <div className="bg-card rounded-xl border px-1 py-0.5 inline-flex">
-              <MonthSelector />
-            </div>
-            <Button variant="outline" size="sm" className="rounded-lg gap-2 h-9" onClick={() => setShowFilters(!showFilters)}>
+            <DateRangePicker value={currentMonth} onChange={(v) => {/* handled by context */}} />
+            <button 
+              onClick={() => setShowFilters(!showFilters)}
+              className={`inline-flex items-center justify-center w-10 h-10 rounded-full border transition-colors ${showFilters || hasActiveFilters ? 'bg-primary/10 border-primary/30 text-primary' : 'bg-card border-border text-muted-foreground hover:bg-muted/50'}`}
+            >
               <SlidersHorizontal className="w-4 h-4" />
-            </Button>
+            </button>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" className="rounded-lg gap-2 h-9" onClick={() => setShowImport(true)}>
-              <Upload className="w-4 h-4" /> Exportar CSV
+            <Button variant="outline" size="sm" className="rounded-full gap-2 h-10 px-4 font-medium border-border/50 hover:border-border transition-all" onClick={() => setShowImport(true)}>
+              <Upload className="w-4 h-4" /> Export CSV
             </Button>
-            <Button size="sm" className="rounded-lg gap-2 h-9 bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setAddSheetOpen(true)}>
-              <Plus className="w-4 h-4" /> Adicionar
+            <Button size="sm" className="rounded-full gap-2 h-10 px-4 bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm font-medium" onClick={() => setAddSheetOpen(true)}>
+              <Plus className="w-4 h-4" /> Add new
             </Button>
           </div>
         </div>
 
-        {/* Filter pills */}
-        <div className="flex items-center gap-2 mb-4 flex-wrap">
-          {activeFilters.map((f, i) => (
-            <span key={i} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-medium border border-primary/20">
-              {f.label}
-              <button onClick={f.onRemove} className="hover:text-primary/70"><X className="w-3 h-3" /></button>
-            </span>
-          ))}
-          {/* Dropdown filter pills */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <button className="px-3 py-1.5 rounded-full border text-xs text-muted-foreground hover:bg-muted/50 transition-colors">Valor ▾</button>
-            </PopoverTrigger>
-            <PopoverContent className="w-56 p-3 space-y-2">
-              <Input value={filterMinAmount} onChange={e => setFilterMinAmount(e.target.value)} type="number" placeholder="Min" className="h-8 text-xs" />
-              <Input value={filterMaxAmount} onChange={e => setFilterMaxAmount(e.target.value)} type="number" placeholder="Max" className="h-8 text-xs" />
-            </PopoverContent>
-          </Popover>
-          <Popover>
-            <PopoverTrigger asChild>
-              <button className="px-3 py-1.5 rounded-full border text-xs text-muted-foreground hover:bg-muted/50 transition-colors">Moeda ▾</button>
-            </PopoverTrigger>
-            <PopoverContent className="w-40 p-2">
-              <p className="text-xs text-muted-foreground p-2">BRL (Padrão)</p>
-            </PopoverContent>
-          </Popover>
-          <Popover>
-            <PopoverTrigger asChild>
-              <button className="px-3 py-1.5 rounded-full border text-xs text-muted-foreground hover:bg-muted/50 transition-colors">Método ▾</button>
-            </PopoverTrigger>
-            <PopoverContent className="w-48 p-2">
-              <button onClick={() => setFilterAccountId('all')} className="block w-full text-left px-2 py-1.5 text-xs rounded hover:bg-muted">Todos</button>
-              {accounts.map(a => <button key={a.id} onClick={() => setFilterAccountId(a.id)} className="block w-full text-left px-2 py-1.5 text-xs rounded hover:bg-muted">{a.name}</button>)}
-              {cards.map(c => <button key={c.id} onClick={() => setFilterAccountId(c.id)} className="block w-full text-left px-2 py-1.5 text-xs rounded hover:bg-muted">💳 {c.name}</button>)}
-            </PopoverContent>
-          </Popover>
-          <Popover>
-            <PopoverTrigger asChild>
-              <button className="px-3 py-1.5 rounded-full border text-xs text-muted-foreground hover:bg-muted/50 transition-colors">Categoria ▾</button>
-            </PopoverTrigger>
-            <PopoverContent className="w-48 p-2 max-h-60 overflow-y-auto">
-              <button onClick={() => setFilterCategory('all')} className="block w-full text-left px-2 py-1.5 text-xs rounded hover:bg-muted">Todas</button>
-              {categories.map(c => <button key={c.id} onClick={() => setFilterCategory(c.id)} className="block w-full text-left px-2 py-1.5 text-xs rounded hover:bg-muted">{c.icon} {c.name}</button>)}
-            </PopoverContent>
-          </Popover>
-          <Popover>
-            <PopoverTrigger asChild>
-              <button className="px-3 py-1.5 rounded-full border text-xs text-muted-foreground hover:bg-muted/50 transition-colors">Status ▾</button>
-            </PopoverTrigger>
-            <PopoverContent className="w-40 p-2">
-              <button onClick={() => setFilterStatus('all')} className="block w-full text-left px-2 py-1.5 text-xs rounded hover:bg-muted">Todos</button>
-              <button onClick={() => setFilterStatus('paid')} className="block w-full text-left px-2 py-1.5 text-xs rounded hover:bg-muted">Pago</button>
-              <button onClick={() => setFilterStatus('pending')} className="block w-full text-left px-2 py-1.5 text-xs rounded hover:bg-muted">Pendente</button>
-            </PopoverContent>
-          </Popover>
+        {/* Filter pills row */}
+        <motion.div 
+          variants={containerVariants}
+          initial="hidden"
+          animate="show"
+          className="flex items-center gap-2 mb-4 flex-wrap"
+        >
+          {/* Type filter pills */}
+          <FilterPill 
+            label="Income" 
+            icon={<ArrowUpRight className="w-3.5 h-3.5 text-emerald-500" />}
+            active={filterType === 'income'}
+            onClick={() => setFilterType(filterType === 'income' ? 'all' : 'income')}
+            onRemove={() => setFilterType('all')}
+            variant="primary"
+          />
+          <FilterPill 
+            label="Amount" 
+            expanded={activeFilterPopovers.has('amount')}
+            onClick={() => toggleFilterPopover('amount')}
+          />
+          <FilterPill 
+            label="Currency" 
+            expanded={activeFilterPopovers.has('currency')}
+            onClick={() => toggleFilterPopover('currency')}
+          />
+          <FilterPill 
+            label="Method" 
+            expanded={activeFilterPopovers.has('method')}
+            onClick={() => toggleFilterPopover('method')}
+          />
+          <FilterPill 
+            label="Category" 
+            expanded={activeFilterPopovers.has('category')}
+            onClick={() => toggleFilterPopover('category')}
+          />
+          <FilterPill 
+            label="Status" 
+            expanded={activeFilterPopovers.has('status')}
+            onClick={() => toggleFilterPopover('status')}
+          />
+          
+          {/* Reset all button */}
           {hasActiveFilters && (
-            <button onClick={clearFilters} className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">Limpar filtros</button>
+            <motion.button 
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.35, type: 'spring', stiffness: 400, damping: 25 }}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={clearFilters} 
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <Undo2 className="w-3.5 h-3.5" /> Reset all
+            </motion.button>
           )}
-        </div>
+        </motion.div>
+
+        {/* Expanded filter popovers */}
+        <AnimatePresence mode="wait">
+          {activeFilterPopovers.has('amount') && (
+            <motion.div
+              initial={{ opacity: 0, height: 0, y: -10 }}
+              animate={{ opacity: 1, height: 'auto', y: 0 }}
+              exit={{ opacity: 0, height: 0, y: -10 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 30, mass: 0.8 }}
+              className="overflow-hidden mb-4"
+            >
+              <motion.div 
+                initial={{ scale: 0.98 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 30, delay: 0.05 }}
+                className="flex items-center gap-3 p-4 bg-card border border-border/50 rounded-xl shadow-lg"
+              >
+                <span className="text-sm text-muted-foreground font-medium">Min:</span>
+                <Input 
+                  value={filterMinAmount} 
+                  onChange={e => setFilterMinAmount(e.target.value)} 
+                  type="number" 
+                  placeholder="0,00" 
+                  className="h-10 w-36 bg-muted/50 border-0 focus-visible:ring-primary/30" 
+                />
+                <span className="text-sm text-muted-foreground font-medium">Max:</span>
+                <Input 
+                  value={filterMaxAmount} 
+                  onChange={e => setFilterMaxAmount(e.target.value)} 
+                  type="number" 
+                  placeholder="∞" 
+                  className="h-10 w-36 bg-muted/50 border-0 focus-visible:ring-primary/30" 
+                />
+                <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setActiveFilterPopovers(prev => { prev.delete('amount'); return new Set(prev); })}>
+                  <Check className="w-4 h-4" />
+                </Button>
+              </motion.div>
+            </motion.div>
+          )}
+          
+          {activeFilterPopovers.has('method') && (
+            <motion.div
+              initial={{ opacity: 0, height: 0, y: -10 }}
+              animate={{ opacity: 1, height: 'auto', y: 0 }}
+              exit={{ opacity: 0, height: 0, y: -10 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 30, mass: 0.8 }}
+              className="overflow-hidden mb-4"
+            >
+              <motion.div 
+                initial={{ scale: 0.98 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 30, delay: 0.05 }}
+                className="flex items-center gap-2 p-4 bg-card border border-border/50 rounded-xl shadow-lg flex-wrap"
+              >
+                <motion.button 
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setFilterAccountId('all')} 
+                  className={`px-4 py-2 rounded-full text-xs font-medium transition-all ${filterAccountId === 'all' ? 'bg-primary/15 text-primary border border-primary/30' : 'bg-muted/30 text-muted-foreground border border-border/40 hover:bg-muted/50 hover:text-foreground'}`}
+                >
+                  All
+                </motion.button>
+                {accounts.map((a, idx) => (
+                  <motion.button 
+                    key={a.id}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: idx * 0.03, type: 'spring', stiffness: 500, damping: 25 }}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => setFilterAccountId(a.id)} 
+                    className={`px-4 py-2 rounded-full text-xs font-medium transition-all ${filterAccountId === a.id ? 'bg-primary/15 text-primary border border-primary/30' : 'bg-muted/30 text-muted-foreground border border-border/40 hover:bg-muted/50 hover:text-foreground'}`}
+                  >
+                    {a.name}
+                  </motion.button>
+                ))}
+                {cards.map((c, idx) => (
+                  <motion.button 
+                    key={c.id}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: (accounts.length + idx) * 0.03, type: 'spring', stiffness: 500, damping: 25 }}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => setFilterAccountId(c.id)} 
+                    className={`px-4 py-2 rounded-full text-xs font-medium transition-all ${filterAccountId === c.id ? 'bg-primary/15 text-primary border border-primary/30' : 'bg-muted/30 text-muted-foreground border border-border/40 hover:bg-muted/50 hover:text-foreground'}`}
+                  >
+                    💳 {c.name}
+                  </motion.button>
+                ))}
+              </motion.div>
+            </motion.div>
+          )}
+          
+          {activeFilterPopovers.has('category') && (
+            <motion.div
+              initial={{ opacity: 0, height: 0, y: -10 }}
+              animate={{ opacity: 1, height: 'auto', y: 0 }}
+              exit={{ opacity: 0, height: 0, y: -10 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 30, mass: 0.8 }}
+              className="overflow-hidden mb-4"
+            >
+              <motion.div 
+                initial={{ scale: 0.98 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 30, delay: 0.05 }}
+                className="flex items-center gap-2 p-4 bg-card border border-border/50 rounded-xl shadow-lg flex-wrap max-h-36 overflow-y-auto"
+              >
+                <motion.button 
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setFilterCategory('all')} 
+                  className={`px-4 py-2 rounded-full text-xs font-medium transition-all ${filterCategory === 'all' ? 'bg-primary/15 text-primary border border-primary/30' : 'bg-muted/30 text-muted-foreground border border-border/40 hover:bg-muted/50 hover:text-foreground'}`}
+                >
+                  All
+                </motion.button>
+                {categories.map((c, idx) => (
+                  <motion.button 
+                    key={c.id}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: idx * 0.02, type: 'spring', stiffness: 500, damping: 25 }}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => setFilterCategory(c.id)} 
+                    className={`px-4 py-2 rounded-full text-xs font-medium transition-all ${filterCategory === c.id ? 'bg-primary/15 text-primary border border-primary/30' : 'bg-muted/30 text-muted-foreground border border-border/40 hover:bg-muted/50 hover:text-foreground'}`}
+                  >
+                    {c.icon} {c.name}
+                  </motion.button>
+                ))}
+              </motion.div>
+            </motion.div>
+          )}
+          
+          {activeFilterPopovers.has('status') && (
+            <motion.div
+              initial={{ opacity: 0, height: 0, y: -10 }}
+              animate={{ opacity: 1, height: 'auto', y: 0 }}
+              exit={{ opacity: 0, height: 0, y: -10 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 30, mass: 0.8 }}
+              className="overflow-hidden mb-4"
+            >
+              <motion.div 
+                initial={{ scale: 0.98 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 30, delay: 0.05 }}
+                className="flex items-center gap-2 p-4 bg-card border border-border/50 rounded-xl shadow-lg"
+              >
+                <motion.button 
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setFilterStatus('all')} 
+                  className={`px-4 py-2 rounded-full text-xs font-medium transition-all ${filterStatus === 'all' ? 'bg-primary/15 text-primary border border-primary/30' : 'bg-muted/30 text-muted-foreground border border-border/40 hover:bg-muted/50 hover:text-foreground'}`}
+                >
+                  All
+                </motion.button>
+                <motion.button 
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setFilterStatus('paid')} 
+                  className={`px-4 py-2 rounded-full text-xs font-medium transition-all ${filterStatus === 'paid' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-muted/30 text-muted-foreground border border-border/40 hover:bg-muted/50 hover:text-foreground'}`}
+                >
+                  Paid
+                </motion.button>
+                <motion.button 
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setFilterStatus('pending')} 
+                  className={`px-4 py-2 rounded-full text-xs font-medium transition-all ${filterStatus === 'pending' ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30' : 'bg-muted/30 text-muted-foreground border border-border/40 hover:bg-muted/50 hover:text-foreground'}`}
+                >
+                  Pending
+                </motion.button>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Item count */}
-        <p className="text-xs text-muted-foreground mb-3">{sorted.length} itens</p>
+        <div className="flex items-center justify-between mb-3 px-1">
+          <p className="text-xs text-muted-foreground font-medium">{sorted.length} items</p>
+        </div>
 
         {/* Table */}
-        <div className="bg-card rounded-xl border overflow-hidden">
+        <div className="bg-card rounded-2xl border border-border/50 overflow-hidden shadow-sm">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-muted/30">
-                <th className="w-12 px-4 py-3">
-                  <Checkbox
-                    checked={selectedIds.size === filtered.length && filtered.length > 0}
-                    onCheckedChange={selectAll}
-                  />
+              <tr className="border-b border-border/50 bg-muted/30">
+                <th className="w-12 px-4 py-3.5">
+                  <div className="flex items-center justify-center">
+                    <Checkbox
+                      checked={selectedIds.size === filtered.length && filtered.length > 0}
+                      onCheckedChange={selectAll}
+                      className="h-4 w-4 rounded"
+                    />
+                  </div>
                 </th>
-                <th className="px-4 py-3 text-left">
-                  <button onClick={() => toggleSort('date')} className="flex items-center gap-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors">
-                    Data {sortField === 'date' && <ArrowUpDown className="w-3 h-3" />}
+                <th className="px-4 py-3.5 text-left">
+                  <button onClick={() => toggleSort('date')} className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors">
+                    Date {sortField === 'date' && <ArrowUpDown className="w-3.5 h-3.5" />}
                   </button>
                 </th>
-                <th className="px-4 py-3 text-left">
-                  <button onClick={() => toggleSort('amount')} className="flex items-center gap-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors">
-                    Valor {sortField === 'amount' && <ArrowUpDown className="w-3 h-3" />}
+                <th className="px-4 py-3.5 text-left">
+                  <button onClick={() => toggleSort('amount')} className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors">
+                    Amount {sortField === 'amount' && <ArrowUpDown className="w-3.5 h-3.5" />}
                   </button>
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Descrição</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Método</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Categoria</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
-                <th className="w-12 px-4 py-3"></th>
+                <th className="px-4 py-3.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment Name</th>
+                <th className="px-4 py-3.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Method</th>
+                <th className="px-4 py-3.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Category</th>
+                <th className="px-4 py-3.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
+                <th className="w-12 px-4 py-3.5"></th>
               </tr>
             </thead>
             <tbody>
@@ -458,26 +805,42 @@ const TransactionsPage = () => {
                 return (
                   <motion.tr
                     key={tx.id}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: i * 0.02 }}
-                    className={`border-b last:border-0 hover:bg-muted/20 transition-colors ${isSelected ? 'bg-primary/5' : ''}`}
+                    initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ 
+                      delay: i * 0.03, 
+                      type: 'spring', 
+                      stiffness: 350, 
+                      damping: 28,
+                      mass: 0.9 
+                    }}
+                    whileHover={{ 
+                      scale: 1.002, 
+                      transition: { duration: 0.15 } 
+                    }}
+                    className={`border-b border-border/40 last:border-0 hover:bg-muted/20 transition-colors ${isSelected ? 'bg-primary/5' : ''}`}
                   >
                     <td className="px-4 py-3">
-                      <Checkbox checked={isSelected} onCheckedChange={() => toggleSelect(tx.id)} />
+                      <Checkbox 
+                        checked={isSelected} 
+                        onCheckedChange={() => toggleSelect(tx.id)} 
+                        className="h-4 w-4 rounded"
+                      />
                     </td>
                     <td className="px-4 py-3 text-muted-foreground text-xs whitespace-nowrap">
                       {formatDate(tx.date)}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <span className={`font-semibold ${tx.type === 'income' ? 'text-emerald-500' : 'text-foreground'}`}>
-                        {tx.type === 'income' ? '+ ' : '- '}{formatCurrency(Number(tx.amount))}
+                      <span className={`font-semibold ${tx.type === 'income' ? 'text-emerald-400' : tx.type === 'expense' ? 'text-rose-400' : 'text-foreground'}`}>
+                        {tx.type === 'income' ? '+ ' : tx.type === 'expense' ? '- ' : ''}{formatCurrency(Number(tx.amount))}
                       </span>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <span className="text-lg flex-shrink-0">{tx.category?.icon || '📦'}</span>
-                        <span className="font-medium truncate max-w-[200px]">{tx.description}</span>
+                        <div className="w-8 h-8 rounded-full bg-muted/50 flex items-center justify-center flex-shrink-0">
+                          <span className="text-base">{tx.category?.icon || '📦'}</span>
+                        </div>
+                        <span className="font-medium truncate">{tx.description}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-muted-foreground text-xs">{method}</td>
@@ -485,11 +848,16 @@ const TransactionsPage = () => {
                       <span className="text-xs text-muted-foreground">{tx.category?.name || 'Sem categoria'}</span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${tx.paid
-                        ? 'bg-emerald-500/10 text-emerald-500'
-                        : 'bg-amber-500/10 text-amber-500'}`}>
-                        {tx.paid ? 'Pago' : 'Pendente'}
-                      </span>
+                      <Badge 
+                        variant="secondary" 
+                        className={`rounded-full px-2.5 py-1 text-xs font-medium border ${
+                          tx.paid 
+                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/15' 
+                            : 'bg-amber-500/10 text-amber-400 border-amber-500/20 hover:bg-amber-500/15'
+                        }`}
+                      >
+                        {tx.paid ? 'Successful' : 'Pending'}
+                      </Badge>
                     </td>
                     <td className="px-4 py-3">
                       <DropdownMenu>
@@ -517,38 +885,88 @@ const TransactionsPage = () => {
           </table>
 
           {sorted.length === 0 && (
-            <div className="text-center py-16 text-muted-foreground">
-              <p className="text-sm">{hasActiveFilters ? 'Nenhum resultado encontrado' : 'Nenhuma movimentação neste mês'}</p>
-              {hasActiveFilters && <button onClick={clearFilters} className="text-primary text-sm mt-2 underline">Limpar filtros</button>}
+            <div className="py-12">
+              <EmptyState
+                icon={Receipt}
+                title={hasActiveFilters ? "Nenhum resultado" : "Nenhum lançamento"}
+                description={hasActiveFilters ? "Tente ajustar seus filtros para encontrar o que procura." : "Suas transações deste mês aparecerão aqui conforme você as registrar."}
+                actionLabel={hasActiveFilters ? "Limpar filtros" : "Novo lançamento"}
+                onAction={hasActiveFilters ? clearFilters : () => setAddSheetOpen(true)}
+              />
             </div>
           )}
         </div>
 
         {/* Floating bulk action bar */}
-        <AnimatePresence>
+        <AnimatePresence mode="wait">
           {selectedIds.size > 0 && (
             <motion.div
-              initial={{ opacity: 0, y: 50 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 50 }}
-              className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-card border shadow-2xl rounded-2xl p-3 flex items-center gap-2 z-50"
+              initial={{ opacity: 0, y: 80, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 80, scale: 0.9 }}
+              transition={{ 
+                type: 'spring', 
+                stiffness: 400, 
+                damping: 28,
+                mass: 0.7 
+              }}
+              className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-card border border-border/50 shadow-2xl rounded-2xl p-3 flex items-center gap-2 z-50 backdrop-blur-sm"
             >
-              <span className="text-xs font-medium text-muted-foreground px-2">{selectedIds.size} selecionado{selectedIds.size > 1 ? 's' : ''}</span>
-              <Button size="sm" variant="outline" className="rounded-xl gap-1.5 text-xs" onClick={() => setBulkCategoryDialog(true)}>
-                <FolderEdit className="w-3.5 h-3.5" /> Categoria
-              </Button>
-              <Button size="sm" variant="outline" className="rounded-xl gap-1.5 text-xs" onClick={() => setBulkTagDialog(true)}>
-                <TagIcon className="w-3.5 h-3.5" /> Tag
-              </Button>
-              <Button size="sm" variant="outline" className="rounded-xl gap-1.5 text-xs" onClick={handleBulkPaid}>
-                <CheckCheck className="w-3.5 h-3.5" /> Pagar
-              </Button>
-              <Button size="sm" variant="destructive" className="rounded-xl gap-1.5 text-xs" onClick={handleBulkDelete}>
-                <Trash className="w-3.5 h-3.5" /> Excluir
-              </Button>
-              <button onClick={clearSelection} className="p-1.5 rounded-lg hover:bg-secondary ml-1">
+              <motion.span 
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.1 }}
+                className="text-xs font-medium text-muted-foreground px-2"
+              >
+                {selectedIds.size} selecionado{selectedIds.size > 1 ? 's' : ''}
+              </motion.span>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.15 }}
+              >
+                <Button size="sm" variant="outline" className="rounded-xl gap-1.5 text-xs" onClick={() => setBulkCategoryDialog(true)}>
+                  <FolderEdit className="w-3.5 h-3.5" /> Categoria
+                </Button>
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.2 }}
+              >
+                <Button size="sm" variant="outline" className="rounded-xl gap-1.5 text-xs" onClick={() => setBulkTagDialog(true)}>
+                  <TagIcon className="w-3.5 h-3.5" /> Tag
+                </Button>
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.25 }}
+              >
+                <Button size="sm" variant="outline" className="rounded-xl gap-1.5 text-xs" onClick={handleBulkPaid}>
+                  <CheckCheck className="w-3.5 h-3.5" /> Pagar
+                </Button>
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.3 }}
+              >
+                <Button size="sm" variant="destructive" className="rounded-xl gap-1.5 text-xs" onClick={handleBulkDelete}>
+                  <Trash className="w-3.5 h-3.5" /> Excluir
+                </Button>
+              </motion.div>
+              <motion.button 
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.35 }}
+                whileHover={{ scale: 1.1, rotate: 90 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={clearSelection} 
+                className="p-1.5 rounded-lg hover:bg-secondary ml-1 transition-colors"
+              >
                 <X className="w-4 h-4 text-muted-foreground" />
-              </button>
+              </motion.button>
             </motion.div>
           )}
         </AnimatePresence>
@@ -594,8 +1012,8 @@ const TransactionsPage = () => {
 
   // ──── MOBILE VIEW ──── (preserved from original)
   return (
-    <div className="p-6 max-w-5xl mx-auto pb-32">
-      <div className="flex items-center justify-between mb-1">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
         <h1 className="font-display text-2xl font-bold">Transações</h1>
         <div className="flex gap-2">
           <Button onClick={() => setShowImport(true)} variant="outline" size="sm" className="rounded-xl gap-2">
@@ -765,9 +1183,14 @@ const TransactionsPage = () => {
       })}
 
       {filtered.length === 0 && (
-        <div className="text-center py-12 text-muted-foreground">
-          <p className="text-sm">{hasActiveFilters ? 'Nenhum resultado encontrado' : 'Nenhuma movimentação neste mês'}</p>
-          {hasActiveFilters && <button onClick={clearFilters} className="text-primary text-sm mt-2 underline">Limpar filtros</button>}
+        <div className="py-10">
+          <EmptyState
+            icon={Receipt}
+            title={hasActiveFilters ? "Nada encontrado" : "Tudo limpo"}
+            description={hasActiveFilters ? "Não encontramos transações com esses filtros." : "Você ainda não tem lançamentos registrados para este mês."}
+            actionLabel={hasActiveFilters ? "Limpar filtros" : "Novo lançamento"}
+            onAction={hasActiveFilters ? clearFilters : () => setAddSheetOpen(true)}
+          />
         </div>
       )}
 

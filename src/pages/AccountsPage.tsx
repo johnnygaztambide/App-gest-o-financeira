@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useProfile } from '@/hooks/useProfile';
 import { useCategories } from '@/hooks/useCategories';
@@ -11,9 +12,10 @@ import { AddTransactionSheet } from '@/components/AddTransactionSheet';
 import { motion } from 'framer-motion';
 import {
   Plus, Wallet, PiggyBank, Building2, TrendingUp, Trash2, Archive, ArchiveRestore, Scale,
-  ArrowLeftRight, ArrowDownLeft, MoreHorizontal, ChevronRight, CreditCard,
-  Eye, EyeOff, Download, ExternalLink, Star,
+  ArrowLeftRight, ArrowDownLeft, MoreHorizontal, ChevronRight, ChevronLeft, CreditCard,
+  Eye, EyeOff, Download, ExternalLink, Star, History,
 } from 'lucide-react';
+import { Carousel, CarouselApi, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,9 +35,13 @@ import {
 import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useNavigate } from 'react-router-dom';
-import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { EmptyState } from '@/components/EmptyState';
+
+// Lazy load sub-pages for inline rendering
+const VaultPageContent = lazy(() => import('@/pages/VaultPage'));
+const NetWorthPageContent = lazy(() => import('@/pages/NetWorthPage'));
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell,
 } from 'recharts';
 
@@ -63,15 +69,15 @@ const typeIcons: Record<string, typeof Wallet> = {
 
 // Gradient presets for account cards
 const gradientPresets = [
-  ['#6366f1', '#818cf8', '#a78bfa'], // indigo-violet
-  ['#8b5cf6', '#a78bfa', '#c4b5fd'], // violet-purple
-  ['#d946ef', '#e879f9', '#f0abfc'], // fuchsia-pink
+  ['#00FF7F', '#33FF99', '#66FFB3'], // verde
+  ['#00CC66', '#33FF99', '#66FFB3'], // verde escuro
+  ['#00FF99', '#33FFB3', '#66FFCC'], // verde-água
   ['#3b82f6', '#60a5fa', '#93c5fd'], // blue
   ['#10b981', '#34d399', '#6ee7b7'], // emerald
   ['#f59e0b', '#fbbf24', '#fde68a'], // amber
 ];
 
-const DONUT_COLORS = ['#8b5cf6', '#a78bfa', '#c4b5fd', '#ddd6fe', '#ede9fe', '#f3f0ff', '#6366f1', '#818cf8'];
+const DONUT_COLORS = ['#00FF7F', '#33FF99', '#66FFB3', '#99FFCC', '#CCFFE6', '#E6FFF2', '#00CC66', '#00DD77'];
 
 const AccountsPage = () => {
   const isMobile = useIsMobile();
@@ -94,6 +100,9 @@ const AccountsPage = () => {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [statsTab, setStatsTab] = useState<'income' | 'expense'>('income');
   const [showArchived, setShowArchived] = useState(false);
+  // Sub-navigation tab (Contas / Cofre / Patrimônio)
+  const [searchParams, setSearchParams] = useSearchParams();
+  const subTab = searchParams.get('tab') || 'accounts';
   // Transfer between accounts
   const [showTransfer, setShowTransfer] = useState(false);
   const [transferFrom, setTransferFrom] = useState('');
@@ -101,6 +110,8 @@ const AccountsPage = () => {
   const [transferAmount, setTransferAmount] = useState('');
   // Request income shortcut
   const [showRequest, setShowRequest] = useState(false);
+  // Carousel API
+  const [api, setApi] = useState<CarouselApi>();
 
   const activeAccounts = accounts.filter(a => !a.archived);
   const archivedAccounts = accounts.filter(a => a.archived);
@@ -303,23 +314,67 @@ const AccountsPage = () => {
     return (
       <div className="p-6 lg:p-8 max-w-[1400px] mx-auto">
         {/* Page Header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-4">
           <div>
             <h1 className="font-display text-2xl font-bold tracking-tight">Carteira</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Visão geral dos seus saldos e contas</p>
+            <p className="text-sm text-muted-foreground mt-0.5">Visão geral dos seus saldos, cofre e patrimônio</p>
           </div>
           <Button onClick={() => setShowAdd(true)} className="gradient-primary text-primary-foreground rounded-xl gap-2">
             <Plus className="w-4 h-4" /> Nova conta
           </Button>
         </div>
 
+        {/* Sub-navigation tabs */}
+        <div className="flex gap-1 mb-6 bg-secondary/50 rounded-xl p-1 w-fit">
+          <button
+            onClick={() => setSearchParams({})}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              subTab === 'accounts' ? 'font-semibold bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Contas
+          </button>
+          <button
+            onClick={() => setSearchParams({ tab: 'vault' })}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              subTab === 'vault' ? 'font-semibold bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Cofre & Garantias
+          </button>
+          <button
+            onClick={() => setSearchParams({ tab: 'patrimonio' })}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              subTab === 'patrimonio' ? 'font-semibold bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Patrimônio
+          </button>
+        </div>
+
+        {/* Sub-tab content: Cofre & Garantias */}
+        {subTab === 'vault' && (
+          <Suspense fallback={<div className="space-y-4"><Skeleton className="h-40 rounded-2xl" /><Skeleton className="h-40 rounded-2xl" /></div>}>
+            <VaultPageContent />
+          </Suspense>
+        )}
+
+        {/* Sub-tab content: Patrimônio */}
+        {subTab === 'patrimonio' && (
+          <Suspense fallback={<div className="space-y-4"><Skeleton className="h-40 rounded-2xl" /><Skeleton className="h-40 rounded-2xl" /></div>}>
+            <NetWorthPageContent />
+          </Suspense>
+        )}
+
+        {/* Sub-tab content: Contas (original content) */}
+        {subTab === 'accounts' && (<>
         {/* Top Row: Total Balance + Account Cards */}
         <div className="grid grid-cols-12 gap-6 mb-6">
           {/* Total Balance Card */}
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            className="col-span-5 bg-card rounded-2xl border p-6"
+            className="col-span-12 lg:col-span-6 bg-card rounded-2xl border p-6"
           >
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-semibold text-base">Saldo total</h2>
@@ -395,95 +450,127 @@ const AccountsPage = () => {
           </motion.div>
 
           {/* Your Accounts — Gradient Cards */}
-          <div className="col-span-7">
+          <div className="col-span-12 lg:col-span-6">
             <div className="flex items-center justify-between mb-3">
               <div>
                 <h2 className="font-semibold text-base">Suas contas</h2>
                 <p className="text-xs text-muted-foreground">{activeAccounts.length} itens</p>
               </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8 rounded-full bg-background/50 backdrop-blur-sm border-border"
+                  onClick={() => api?.scrollPrev()}
+                  disabled={!api?.canScrollPrev()}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8 rounded-full bg-background/50 backdrop-blur-sm border-border"
+                  onClick={() => api?.scrollNext()}
+                  disabled={!api?.canScrollNext()}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
 
-            <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-none">
-              {activeAccounts.map((acc, i) => {
-                const gradient = gradientPresets[i % gradientPresets.length];
-                const Icon = typeIcons[acc.type] || Wallet;
-                return (
-                  <motion.div
-                    key={acc.id}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.1 }}
-                    className="relative min-w-[220px] h-[140px] rounded-2xl p-4 text-white flex flex-col justify-between overflow-hidden cursor-pointer group"
-                    style={{
-                      background: `linear-gradient(135deg, ${acc.color || gradient[0]}, ${acc.color ? acc.color + 'cc' : gradient[1]}, ${acc.color ? acc.color + '99' : gradient[2]})`,
-                    }}
+            <Carousel
+              setApi={setApi}
+              opts={{
+                align: "start",
+                loop: false,
+              }}
+              className="w-full"
+            >
+              <CarouselContent className="-ml-4">
+                {activeAccounts.map((acc, i) => {
+                  const gradient = gradientPresets[i % gradientPresets.length];
+                  const Icon = typeIcons[acc.type] || Wallet;
+                  return (
+                    <CarouselItem key={acc.id} className="pl-4 basis-1/2 xl:basis-1/3">
+                      <motion.div
+                        initial={{ opacity: 0, x: 20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: i * 0.1 }}
+                        className="relative h-[140px] rounded-2xl p-4 text-white flex flex-col justify-between overflow-hidden cursor-pointer group"
+                        style={{
+                          background: `linear-gradient(135deg, ${acc.color || gradient[0]}, ${acc.color ? acc.color + 'cc' : gradient[1]}, ${acc.color ? acc.color + '99' : gradient[2]})`,
+                        }}
+                      >
+                        {/* Decorative circles */}
+                        <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-white/10" />
+                        <div className="absolute -bottom-4 -left-4 w-16 h-16 rounded-full bg-white/5" />
+
+                        <div className="relative z-10">
+                          <p className="text-xl font-bold tracking-tight">
+                            {showValues ? formatCurrency(Number(acc.balance)) : '••••••'}
+                          </p>
+                        </div>
+
+                        <div className="relative z-10 flex items-end justify-between">
+                          <div>
+                            <p className="text-[10px] text-white/60 uppercase tracking-wider">{typeLabels[acc.type] || acc.type}</p>
+                            <p className="text-xs font-medium text-white/90">{acc.name}</p>
+                          </div>
+                          <Icon className="w-6 h-6 text-white/40" />
+                        </div>
+
+                        {/* Hover overlay with action buttons */}
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-2xl flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
+                          <button
+                            onClick={(e) => { e.stopPropagation(); toggleFavorite.mutateAsync({ id: acc.id, is_favorite: !(acc as any).is_favorite }); }}
+                            className="p-2 rounded-xl bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-colors"
+                            aria-label={`${(acc as any).is_favorite ? 'Desfavoritar' : 'Favoritar'} conta`}
+                            title={(acc as any).is_favorite ? 'Desfavoritar' : 'Favoritar'}
+                          >
+                            <Star className={`w-4 h-4 ${(acc as any).is_favorite ? 'text-yellow-300 fill-yellow-300' : 'text-white'}`} />
+                          </button>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setShowAdjust(acc.id); setAdjustBalance(String(acc.balance)); }}
+                            className="p-2 rounded-xl bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-colors"
+                            title="Ajustar saldo"
+                          >
+                            <Scale className="w-4 h-4 text-white" />
+                          </button>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); handleToggleArchive(acc.id, acc.archived); }}
+                            className="p-2 rounded-xl bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-colors"
+                            title="Arquivar"
+                          >
+                            <Archive className="w-4 h-4 text-white" />
+                          </button>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setDeleteId(acc.id); }}
+                            className="p-2 rounded-xl bg-white/20 backdrop-blur-sm hover:bg-red-500/40 transition-colors"
+                            title="Excluir"
+                          >
+                            <Trash2 className="w-4 h-4 text-white" />
+                          </button>
+                        </div>
+                      </motion.div>
+                    </CarouselItem>
+                  );
+                })}
+
+                {/* Add card placeholder */}
+                <CarouselItem className="pl-4 basis-1/2 xl:basis-1/3">
+                  <motion.button
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.3 }}
+                    onClick={() => setShowAdd(true)}
+                    className="w-full h-[140px] rounded-2xl border-2 border-dashed border-border flex flex-col items-center justify-center gap-2 text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors"
                   >
-                    {/* Decorative circles */}
-                    <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-white/10" />
-                    <div className="absolute -bottom-4 -left-4 w-16 h-16 rounded-full bg-white/5" />
-
-                    <div className="relative z-10">
-                      <p className="text-xl font-bold tracking-tight">
-                        {showValues ? formatCurrency(Number(acc.balance)) : '••••••'}
-                      </p>
-                    </div>
-
-                    <div className="relative z-10 flex items-end justify-between">
-                      <div>
-                        <p className="text-[10px] text-white/60 uppercase tracking-wider">{typeLabels[acc.type] || acc.type}</p>
-                        <p className="text-xs font-medium text-white/90">{acc.name}</p>
-                      </div>
-                      <Icon className="w-6 h-6 text-white/40" />
-                    </div>
-
-                    {/* Hover overlay with action buttons */}
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-2xl flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
-                      <button
-                        onClick={(e) => { e.stopPropagation(); toggleFavorite.mutateAsync({ id: acc.id, is_favorite: !(acc as any).is_favorite }); }}
-                        className="p-2 rounded-xl bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-colors"
-                        aria-label={`${(acc as any).is_favorite ? 'Desfavoritar' : 'Favoritar'} conta`}
-                        title={(acc as any).is_favorite ? 'Desfavoritar' : 'Favoritar'}
-                      >
-                        <Star className={`w-4 h-4 ${(acc as any).is_favorite ? 'text-yellow-300 fill-yellow-300' : 'text-white'}`} />
-                      </button>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setShowAdjust(acc.id); setAdjustBalance(String(acc.balance)); }}
-                        className="p-2 rounded-xl bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-colors"
-                        title="Ajustar saldo"
-                      >
-                        <Scale className="w-4 h-4 text-white" />
-                      </button>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); handleToggleArchive(acc.id, acc.archived); }}
-                        className="p-2 rounded-xl bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-colors"
-                        title="Arquivar"
-                      >
-                        <Archive className="w-4 h-4 text-white" />
-                      </button>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setDeleteId(acc.id); }}
-                        className="p-2 rounded-xl bg-white/20 backdrop-blur-sm hover:bg-red-500/40 transition-colors"
-                        title="Excluir"
-                      >
-                        <Trash2 className="w-4 h-4 text-white" />
-                      </button>
-                    </div>
-                  </motion.div>
-                );
-              })}
-
-              {/* Add card placeholder */}
-              <motion.button
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.3 }}
-                onClick={() => setShowAdd(true)}
-                className="min-w-[140px] h-[140px] rounded-2xl border-2 border-dashed border-border flex flex-col items-center justify-center gap-2 text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors"
-              >
-                <Plus className="w-6 h-6" />
-                <span className="text-xs font-medium">Add account</span>
-              </motion.button>
-            </div>
+                    <Plus className="w-6 h-6" />
+                    <span className="text-xs font-medium">Add account</span>
+                  </motion.button>
+                </CarouselItem>
+              </CarouselContent>
+            </Carousel>
           </div>
         </div>
 
@@ -557,7 +644,7 @@ const AccountsPage = () => {
                   stroke="hsl(var(--primary))"
                   strokeWidth={2}
                   fill="url(#incomeGrad)"
-                  name="Income"
+                  name="Receitas"
                 />
                 <Area
                   type="monotone"
@@ -566,7 +653,7 @@ const AccountsPage = () => {
                   strokeWidth={1.5}
                   strokeOpacity={0.4}
                   fill="url(#expenseGrad)"
-                  name="Expenses"
+                  name="Despesas"
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -580,13 +667,13 @@ const AccountsPage = () => {
             className="col-span-5 bg-card rounded-2xl border p-6"
           >
             <div className="flex items-center justify-between mb-2">
-              <h3 className="font-semibold text-base">Statistics</h3>
+              <h3 className="font-semibold text-base">Estatísticas</h3>
               <div className="flex items-center gap-3 text-xs">
                 <span className="text-muted-foreground">
                   {currentMonth.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' })}
                 </span>
                 <button onClick={() => navigate('/stats')} className="text-primary text-xs font-medium flex items-center gap-0.5 hover:underline">
-                  Details <ChevronRight className="w-3 h-3" />
+                  Detalhes <ChevronRight className="w-3 h-3" />
                 </button>
               </div>
             </div>
@@ -598,14 +685,14 @@ const AccountsPage = () => {
                 className={`text-xs font-medium pb-1 border-b-2 transition-colors ${statsTab === 'income' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
                   }`}
               >
-                Income
+                Receitas
               </button>
               <button
                 onClick={() => setStatsTab('expense')}
                 className={`text-xs font-medium pb-1 border-b-2 transition-colors ${statsTab === 'expense' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
                   }`}
               >
-                Expenses
+                Despesas
               </button>
             </div>
 
@@ -615,7 +702,7 @@ const AccountsPage = () => {
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
-                      data={statsData.items.length > 0 ? statsData.items : [{ name: 'No data', amount: 1 }]}
+                      data={statsData.items.length > 0 ? statsData.items : [{ name: 'Sem dados', amount: 1 }]}
                       cx="50%"
                       cy="50%"
                       innerRadius={45}
@@ -624,7 +711,7 @@ const AccountsPage = () => {
                       stroke="none"
                       paddingAngle={2}
                     >
-                      {(statsData.items.length > 0 ? statsData.items : [{ name: 'No data', amount: 1, color: '#e5e7eb' }]).map((entry, idx) => (
+                      {(statsData.items.length > 0 ? statsData.items : [{ name: 'Sem dados', amount: 1, color: '#e5e7eb' }]).map((entry, idx) => (
                         <Cell key={idx} fill={entry.color || DONUT_COLORS[idx % DONUT_COLORS.length]} />
                       ))}
                     </Pie>
@@ -633,7 +720,7 @@ const AccountsPage = () => {
                 {/* Center label */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <p className="text-[10px] text-muted-foreground">
-                    Total {statsTab === 'income' ? 'income' : 'expenses'}
+                    Total {statsTab === 'income' ? 'receitas' : 'despesas'}
                   </p>
                   <p className="text-lg font-bold font-display">
                     {showValues ? formatCurrency(statsData.total).split(',')[0] : '••••••'}
@@ -646,8 +733,8 @@ const AccountsPage = () => {
                 </div>
               </div>
 
-              {/* Legend */}
-              <div className="flex-1 space-y-1.5 overflow-y-auto max-h-[150px]">
+              {/* Legend — sem scroll */}
+              <div className="flex-1 space-y-1.5">
                 {statsData.items.map((item, idx) => {
                   const pct = statsData.total > 0 ? ((item.amount / statsData.total) * 100).toFixed(0) : 0;
                   return (
@@ -667,7 +754,13 @@ const AccountsPage = () => {
                   );
                 })}
                 {statsData.items.length === 0 && (
-                  <p className="text-xs text-muted-foreground">Nenhum dado neste mês</p>
+                  <div className="py-4">
+                    <EmptyState
+                      icon={TrendingUp}
+                      title="Sem dados"
+                      description="Não há movimentanças nesta categoria para exibir estatísticas."
+                    />
+                  </div>
                 )}
               </div>
             </div>
@@ -682,12 +775,12 @@ const AccountsPage = () => {
           className="bg-card rounded-2xl border p-6"
         >
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-base">Recent transactions</h3>
+            <h3 className="font-semibold text-base">Transações Recentes</h3>
             <button
               onClick={() => navigate('/transactions')}
               className="text-xs text-primary font-medium flex items-center gap-1 hover:underline"
             >
-              See all <ChevronRight className="w-3 h-3" />
+              Ver todas <ChevronRight className="w-3 h-3" />
             </button>
           </div>
 
@@ -695,11 +788,11 @@ const AccountsPage = () => {
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                  <th className="text-left pb-3 font-medium">Date</th>
-                  <th className="text-right pb-3 font-medium">Amount</th>
-                  <th className="text-left pb-3 pl-6 font-medium">Payment name</th>
-                  <th className="text-left pb-3 font-medium">Method</th>
-                  <th className="text-left pb-3 font-medium">Category</th>
+                  <th className="text-left pb-3 font-medium">Data</th>
+                  <th className="text-right pb-3 font-medium">Valor</th>
+                  <th className="text-left pb-3 pl-6 font-medium">Descrição</th>
+                  <th className="text-left pb-3 font-medium">Método</th>
+                  <th className="text-left pb-3 font-medium">Categoria</th>
                 </tr>
               </thead>
               <tbody>
@@ -730,9 +823,13 @@ const AccountsPage = () => {
               </tbody>
             </table>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <p className="text-sm">Nenhuma transação neste mês</p>
-            </div>
+            <EmptyState
+              icon={History}
+              title="Sem histórico"
+              description="Suas transações recentes aparecerão aqui assim que você começar a usar o app."
+              actionLabel="Novo lançamento"
+              onAction={() => setShowRequest(true)}
+            />
           )}
         </motion.div>
 
@@ -823,6 +920,9 @@ const AccountsPage = () => {
             </Button>
           </div>
         )}
+
+        {/* Close accounts sub-tab */}
+        </>)}
 
         {/* Sheets & Dialogs */}
         <ResponsiveSheet open={showAdd} onOpenChange={setShowAdd} title="Nova Conta">

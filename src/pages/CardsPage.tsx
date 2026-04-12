@@ -17,6 +17,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
+import { EmptyState } from '@/components/EmptyState';
 
 const formatCurrency = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
@@ -41,7 +42,7 @@ const CardsPage = () => {
   const [limit, setLimit] = useState('');
   const [closingDay, setClosingDay] = useState('3');
   const [dueDay, setDueDay] = useState('10');
-  const [color, setColor] = useState('#8B5CF6');
+  const [color, setColor] = useState('#00FF7F');
 
   // Per-card month navigation
   const [cardMonths, setCardMonths] = useState<Record<string, Date>>({});
@@ -288,9 +289,14 @@ const CardsPage = () => {
         </div>
 
         {cards.length === 0 && (
-          <div className="text-center py-12 text-muted-foreground">
-            <CardIcon className="w-12 h-12 mx-auto mb-3 opacity-30" />
-            <p className="text-sm">Nenhum cartão cadastrado</p>
+          <div className="py-12">
+            <EmptyState
+              icon={CardIcon}
+              title="Nenhum cartão"
+              description="Adicione seus cartões de crédito para acompanhar faturas e limites em um só lugar."
+              actionLabel="Adicionar cartão"
+              onAction={() => setShowAdd(true)}
+            />
           </div>
         )}
       </div>

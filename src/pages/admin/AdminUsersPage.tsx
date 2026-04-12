@@ -15,6 +15,8 @@ import { Loader2, Search, MoreHorizontal, ShieldCheck, ShieldOff, Activity } fro
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
+import { motion } from 'framer-motion';
+
 export default function AdminUsersPage() {
   const { data: users, isLoading } = useAdminUsers();
   const promote = usePromoteUser();
@@ -26,21 +28,34 @@ export default function AdminUsersPage() {
   );
 
   return (
-    <AdminLayout title="Gestão de Usuários">
-      <div className="space-y-6">
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center gap-3">
+    <AdminLayout>
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="space-y-6"
+      >
+        <div className="flex flex-col gap-1">
+          <h2 className="text-3xl font-bold tracking-tight text-foreground text-foreground">Gestão de Usuários</h2>
+          <p className="text-muted-foreground text-sm">Gerencie permissões e visualize a atividade dos usuários da plataforma.</p>
+        </div>
+
+        <Card className="border-none shadow-xl bg-card/50 backdrop-blur-md overflow-hidden">
+          <CardHeader className="pb-6 border-b border-border/50 bg-muted/20">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="relative flex-1 max-w-sm">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
                 <Input
                   placeholder="Buscar por nome ou email..."
-                  className="pl-9"
+                  className="pl-9 bg-background/50 border-border/50 focus:border-primary/50 transition-all rounded-xl"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                 />
               </div>
-              <Badge variant="secondary">{filtered.length} usuários</Badge>
+              <div className="flex items-center gap-2">
+                <Badge variant="secondary" className="bg-primary/5 text-primary border-primary/10 px-3 py-1 rounded-full font-medium">
+                  {filtered.length} usuários
+                </Badge>
+              </div>
             </div>
           </CardHeader>
           <CardContent className="p-0">
@@ -91,9 +106,12 @@ export default function AdminUsersPage() {
                         </TableCell>
                         <TableCell>
                           {u.is_admin ? (
-                            <Badge className="gap-1 bg-primary/10 text-primary border-primary/20">
+                            <Badge className={`gap-1 ${u.role_name === 'Owner' ? 'bg-amber-500/10 text-amber-500 border-amber-500/20' :
+                                u.role_name === 'Analyst' ? 'bg-blue-500/10 text-blue-500 border-blue-500/20' :
+                                  'bg-primary/10 text-primary border-primary/20'
+                              }`}>
                               <ShieldCheck className="h-3 w-3" />
-                              Admin
+                              {u.role_name}
                             </Badge>
                           ) : (
                             <Badge variant="secondary" className="text-xs">Usuário</Badge>
@@ -146,7 +164,7 @@ export default function AdminUsersPage() {
             )}
           </CardContent>
         </Card>
-      </div>
+      </motion.div>
     </AdminLayout>
   );
 }

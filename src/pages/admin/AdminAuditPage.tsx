@@ -17,6 +17,8 @@ const actionLabel: Record<string, { label: string; variant: 'default' | 'seconda
   update_platform_setting: { label: 'Config. Plataforma', variant: 'secondary' },
 };
 
+import { motion } from 'framer-motion';
+
 export default function AdminAuditPage() {
   const { data: logs, isLoading } = useAdminAuditLogs();
   const [search, setSearch] = useState('');
@@ -27,21 +29,32 @@ export default function AdminAuditPage() {
   );
 
   return (
-    <AdminLayout title="Logs de Auditoria">
-      <div className="space-y-6">
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center gap-3">
+    <AdminLayout>
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="space-y-6"
+      >
+        <div className="flex flex-col gap-1">
+          <h2 className="text-3xl font-bold tracking-tight">Logs de Auditoria</h2>
+          <p className="text-muted-foreground text-sm">Rastreamento de ações administrativas realizadas na plataforma.</p>
+        </div>
+
+        <Card className="border-none shadow-xl bg-card/50 backdrop-blur-md overflow-hidden">
+          <CardHeader className="pb-6 border-b border-border/50 bg-muted/20">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="relative flex-1 max-w-sm">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
                 <Input
                   placeholder="Filtrar por ação..."
-                  className="pl-9"
+                  className="pl-9 bg-background/50 border-border/50 focus:border-primary/50 transition-all rounded-xl"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                 />
               </div>
-              <Badge variant="secondary">{filtered.length} registros</Badge>
+              <Badge variant="secondary" className="bg-primary/5 text-primary border-primary/10 px-3 py-1 rounded-full font-medium">
+                {filtered.length} registros
+              </Badge>
             </div>
           </CardHeader>
           <CardContent className="p-0">
@@ -103,7 +116,7 @@ export default function AdminAuditPage() {
             )}
           </CardContent>
         </Card>
-      </div>
+      </motion.div>
     </AdminLayout>
   );
 }

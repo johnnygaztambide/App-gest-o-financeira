@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { SidebarProvider } from '@/components/ui/sidebar';
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from './AppSidebar';
 import { TopBar } from './TopBar';
 import { BottomNav } from '@/components/BottomNav';
@@ -61,7 +61,9 @@ export const ResponsiveLayout = ({ children }: Props) => {
     return (
       <div className="min-h-screen bg-background">
         {offlineBanner}
-        {children}
+        <div className="mobile-page-container">
+          {children}
+        </div>
         <BottomNav />
         <KeyboardShortcutsModal open={showShortcuts} onOpenChange={setShowShortcuts} />
         <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} />
@@ -71,16 +73,16 @@ export const ResponsiveLayout = ({ children }: Props) => {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full">
-        <AppSidebar onSearchOpen={() => setCmdOpen(true)} />
-        <main className="flex-1 overflow-auto bg-background">
+      <AppSidebar onSearchOpen={() => setCmdOpen(true)} />
+      <SidebarInset>
+        <main className="flex-1 overflow-auto bg-background h-full w-full">
           {offlineBanner}
           <TopBar cmdOpen={cmdOpen} onCmdOpenChange={setCmdOpen} />
-          <div className="p-6 max-w-7xl mx-auto">
+          <div className="p-6 max-w-7xl mx-auto animate-in fade-in duration-700">
             {children}
           </div>
         </main>
-      </div>
+      </SidebarInset>
       <KeyboardShortcutsModal open={showShortcuts} onOpenChange={setShowShortcuts} />
       <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} />
     </SidebarProvider>

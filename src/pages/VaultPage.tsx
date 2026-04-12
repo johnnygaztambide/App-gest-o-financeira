@@ -12,6 +12,7 @@ import { useVault, VaultItem, VaultCategory } from '@/hooks/useVault';
 import { useToast } from '@/hooks/use-toast';
 import { ResponsiveSheet } from '@/components/ui/responsive-sheet';
 import { WarrantiesTab } from '@/components/WarrantiesTab';
+import { useNavigate } from 'react-router-dom';
 
 const CATEGORY_CONFIG: Record<VaultCategory, { label: string; icon: typeof Lock; color: string }> = {
   bank_account: { label: 'Conta Bancária', icon: Landmark, color: 'text-blue-500' },
@@ -100,6 +101,7 @@ function VaultCard({ item, onEdit, onDelete }: { item: VaultItem; onEdit: () => 
 export default function VaultPage() {
   const { items, isLoading, addItem, updateItem, deleteItem } = useVault();
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   const [showEditor, setShowEditor] = useState(false);
   const [editing, setEditing] = useState<VaultItem | null>(null);
@@ -147,10 +149,6 @@ export default function VaultPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground flex items-center gap-2"><Shield className="w-6 h-6 text-primary" /> Cofre Financeiro</h1>
-        <p className="text-sm text-muted-foreground mt-1">Dados bancários, senhas e garantias protegidos por autenticação</p>
-      </div>
 
       <Tabs defaultValue="vault">
         <TabsList>

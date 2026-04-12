@@ -24,7 +24,7 @@ export function WarrantiesTab() {
   const { warranties, isLoading, addWarranty, deleteWarranty, expiringSoon, expired } = useWarranties();
   const { toast } = useToast();
   const [showSheet, setShowSheet] = useState(false);
-  const [form, setForm] = useState({ name: '', type: 'warranty' as 'warranty' | 'insurance', provider: '', amount: '', purchase_date: '', expiry_date: '', notes: '', color: '#3B82F6' });
+  const [form, setForm] = useState({ name: '', type: 'warranty' as 'warranty' | 'insurance', provider: '', amount: '', purchase_date: '', expiry_date: '', notes: '', color: '#00FF7F' });
 
   const handleSave = async () => {
     if (!form.name || !form.expiry_date) return;
@@ -40,7 +40,7 @@ export function WarrantiesTab() {
         color: form.color,
         linked_vault_id: null,
       });
-      setForm({ name: '', type: 'warranty', provider: '', amount: '', purchase_date: '', expiry_date: '', notes: '', color: '#3B82F6' });
+      setForm({ name: '', type: 'warranty', provider: '', amount: '', purchase_date: '', expiry_date: '', notes: '', color: '#00FF7F' });
       setShowSheet(false);
       toast({ title: 'Garantia registrada!' });
     } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }

@@ -7,9 +7,9 @@ import "./index.css";
 const savedAccent = localStorage.getItem('accent_color');
 if (savedAccent) {
   const accentColors: Record<string, string> = {
-    violet: '262 83% 58%',
-    blue: '217 91% 60%',
+    tyrion: '152 100% 50%',
     green: '142 71% 45%',
+    blue: '217 91% 60%',
     orange: '25 95% 53%',
     pink: '330 81% 60%',
   };
@@ -28,7 +28,7 @@ if ("serviceWorker" in navigator) {
 }
 
 createRoot(document.getElementById("root")!).render(
-  <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+  <ThemeProvider attribute="class" defaultTheme="dark" forcedTheme="dark">
     <App />
   </ThemeProvider>
 );

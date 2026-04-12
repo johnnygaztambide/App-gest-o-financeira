@@ -8,28 +8,37 @@ import {
   LayoutGrid,
 } from 'lucide-react';
 
+import { motion } from 'framer-motion';
+
 const MetricCard = ({
-  label, value, icon: Icon, color,
+  label, value, icon: Icon, color, delay = 0
 }: {
   label: string;
   value: number;
   icon: React.ElementType;
   color: string;
+  delay?: number;
 }) => (
-  <Card>
-    <CardContent className="p-5 flex items-center gap-4">
-      <div className={`p-3 rounded-xl ${color}`}>
-        <Icon className="h-5 w-5" />
-      </div>
-      <div>
-        <p className="text-2xl font-bold text-foreground">{value.toLocaleString('pt-BR')}</p>
-        <p className="text-xs text-muted-foreground">{label}</p>
-      </div>
-    </CardContent>
-  </Card>
+  <motion.div
+    initial={{ opacity: 0, scale: 0.9 }}
+    animate={{ opacity: 1, scale: 1 }}
+    transition={{ delay, duration: 0.3 }}
+  >
+    <Card className="border-none shadow-lg bg-card/50 backdrop-blur-sm group hover:shadow-xl transition-all duration-300">
+      <CardContent className="p-6 flex items-center gap-5">
+        <div className={`p-4 rounded-2xl ${color} group-hover:scale-110 transition-transform duration-300`}>
+          <Icon className="h-6 w-6" />
+        </div>
+        <div className="space-y-0.5">
+          <p className="text-3xl font-bold tracking-tight text-foreground">{value.toLocaleString('pt-BR')}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">{label}</p>
+        </div>
+      </CardContent>
+    </Card>
+  </motion.div>
 );
 
-const metrics = [
+const metricsList = [
   { key: 'total_transactions', label: 'Transações', icon: Activity, color: 'bg-blue-500/10 text-blue-500' },
   { key: 'total_accounts', label: 'Contas', icon: Wallet, color: 'bg-emerald-500/10 text-emerald-500' },
   { key: 'total_budgets', label: 'Orçamentos', icon: LayoutGrid, color: 'bg-amber-500/10 text-amber-500' },
@@ -47,29 +56,32 @@ export default function AdminMetricsPage() {
   const { data, isLoading } = useAdminStats();
 
   return (
-    <AdminLayout title="Métricas de Uso">
-      {isLoading ? (
-        <div className="flex items-center justify-center h-64">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+    <AdminLayout>
+      <div className="space-y-8">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-3xl font-bold tracking-tight">Métricas da Plataforma</h2>
+          <p className="text-muted-foreground">Distribuição total de registros por funcionalidade em todo o sistema.</p>
         </div>
-      ) : (
-        <div className="space-y-6">
-          <p className="text-sm text-muted-foreground">
-            Total de registros por feature em toda a plataforma
-          </p>
+
+        {isLoading ? (
+          <div className="flex items-center justify-center min-h-[400px]">
+            <Loader2 className="h-10 w-10 animate-spin text-primary/50" />
+          </div>
+        ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {metrics.map(m => (
+            {metricsList.map((m, idx) => (
               <MetricCard
                 key={m.key}
                 label={m.label}
                 value={data ? (data as any)[m.key] ?? 0 : 0}
                 icon={m.icon}
                 color={m.color}
+                delay={idx * 0.05}
               />
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </AdminLayout>
   );
 }

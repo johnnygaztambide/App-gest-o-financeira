@@ -12,6 +12,8 @@ export interface UserStat {
   account_count: number;
   last_activity: string | null;
   is_admin?: boolean;
+  role_name?: string;
+  role_id?: string;
 }
 
 export const useAdminUsers = () => {
@@ -22,15 +24,33 @@ export const useAdminUsers = () => {
       if (error) throw error;
 
       const { data: roles } = await supabase
+        .from('user_admin_roles')
+        .select('user_id, role_id, admin_roles(name, id)');
+
+      const roleMap = new Map((roles || []).map(r => [
+        r.user_id,
+        {
+          name: (r.admin_roles as any)?.name,
+          id: r.role_id
+        }
+      ]));
+
+      // Also fallback to legacy user_roles for compatibility if needed, 
+      // but favor the new RBAC system
+      const { data: legacyRoles } = await supabase
         .from('user_roles')
         .select('user_id, role');
+      const adminIds = new Set((legacyRoles || []).filter(r => r.role === 'admin').map(r => r.user_id));
 
-      const adminIds = new Set((roles || []).filter(r => r.role === 'admin').map(r => r.user_id));
-
-      return (stats as any[]).map(s => ({
-        ...s,
-        is_admin: adminIds.has(s.user_id),
-      }));
+      return (stats as any[]).map(s => {
+        const roleInfo = roleMap.get(s.user_id);
+        return {
+          ...s,
+          is_admin: adminIds.has(s.user_id) || !!roleInfo,
+          role_name: roleInfo?.name || (adminIds.has(s.user_id) ? 'Admin' : 'Usuário'),
+          role_id: roleInfo?.id,
+        };
+      });
     },
   });
 };

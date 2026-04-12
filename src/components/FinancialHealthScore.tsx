@@ -1,10 +1,7 @@
 import { useMemo } from 'react';
-import { useAccounts } from '@/hooks/useAccounts';
-import { useTransactions } from '@/hooks/useTransactions';
-import { useBudgets } from '@/hooks/useBudgets';
-import { useCards } from '@/hooks/useCards';
 import { useGoals } from '@/hooks/useGoals';
 import { useFinance } from '@/contexts/FinanceContext';
+import { useMoneyFlow } from '@/hooks/useDashboard';
 import { motion } from 'framer-motion';
 
 const ScoreGauge = ({ score, size = 140 }: { score: number; size?: number }) => {
@@ -13,7 +10,7 @@ const ScoreGauge = ({ score, size = 140 }: { score: number; size?: number }) => 
   const circ = 2 * Math.PI * r;
   const offset = circ - (score / 100) * circ;
 
-  const color = score >= 80 ? '#10B981' : score >= 60 ? '#3B82F6' : score >= 40 ? '#F59E0B' : '#EF4444';
+  const color = score >= 80 ? '#00FF7F' : score >= 60 ? '#3B82F6' : score >= 40 ? '#F59E0B' : '#EF4444';
   const label = score >= 80 ? 'Excelente' : score >= 60 ? 'Bom' : score >= 40 ? 'Regular' : 'Precisa melhorar';
 
   return (
@@ -41,53 +38,51 @@ const ScoreGauge = ({ score, size = 140 }: { score: number; size?: number }) => 
 };
 
 export const FinancialHealthScore = () => {
-  const { currentMonth } = useFinance();
-  const { accounts } = useAccounts();
-  const { transactions, allTransactions } = useTransactions(currentMonth);
-  const { budgets } = useBudgets(currentMonth);
-  const { cards } = useCards();
+  const { currentMonth, totalBalance, monthlyIncome, monthlyExpense, totalCreditLimit, totalCreditUsed, budgetAlerts, pendingCount } = useFinance();
   const { goals } = useGoals();
+  const { data: flowData } = useMoneyFlow(currentMonth);
 
   const score = useMemo(() => {
     let s = 0;
 
     // 1. Savings rate (25 pts)
-    const income = transactions.filter((t: any) => t.type === 'income').reduce((a: number, t: any) => a + Number(t.amount), 0);
-    const expense = transactions.filter((t: any) => t.type === 'expense').reduce((a: number, t: any) => a + Number(t.amount), 0);
+    const income = monthlyIncome;
+    const expense = monthlyExpense;
     if (income > 0) {
       const savingsRate = (income - expense) / income;
       s += Math.min(25, Math.max(0, savingsRate * 100));
     }
 
     // 2. Budgets within limit (20 pts)
-    if (budgets.length > 0) {
-      const withinLimit = budgets.filter((b: any) => {
-        const spent = transactions.filter((t: any) => t.type === 'expense' && t.category_id === b.category_id)
-          .reduce((a: number, t: any) => a + Number(t.amount), 0);
-        return spent <= Number(b.planned_amount);
-      }).length;
-      s += (withinLimit / budgets.length) * 20;
+    if (budgetAlerts && budgetAlerts.length > 0) {
+      const overLimits = budgetAlerts.filter(b => b.percentage > 100).length;
+      // Deduct points based on how many budgets are over limit. 
+      // This is a simplified metric using context.
+      s += Math.max(0, 20 - (overLimits * 5));
     } else {
-      s += 10; // neutral if no budgets
+      s += 20; // 20 pts se não estourar nada
     }
 
     // 3. Emergency fund (20 pts)
-    const totalBalance = accounts.filter(a => a.include_in_total && !a.archived).reduce((a, acc) => a + Number(acc.balance), 0);
-    // Avg monthly expense from last 3 months
-    const now = new Date();
-    const threeMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 3, 1);
-    const recentExpenses = allTransactions.filter((t: any) => t.type === 'expense' && new Date(t.date) >= threeMonthsAgo);
-    const avgMonthlyExpense = recentExpenses.length > 0 ? recentExpenses.reduce((a: number, t: any) => a + Number(t.amount), 0) / 3 : 1;
+    // Avg monthly expense from last 3 months using flowData
+    let avgMonthlyExpense = 1;
+    if (flowData && flowData.length >= 3) {
+      const recent = flowData.slice(-3); // Last 3 months
+      const totalRecentExp = recent.reduce((sum, item) => sum + item.expense, 0);
+      avgMonthlyExpense = totalRecentExp / 3;
+    } else if (flowData && flowData.length > 0) {
+      const totalRecentExp = flowData.reduce((sum, item) => sum + item.expense, 0);
+      avgMonthlyExpense = totalRecentExp / flowData.length;
+    }
+
     if (avgMonthlyExpense > 0) {
       const emergencyMonths = totalBalance / avgMonthlyExpense;
       s += Math.min(20, (emergencyMonths / 3) * 20);
     }
 
     // 4. Card usage (15 pts)
-    const totalLimit = cards.reduce((a, c) => a + Number(c.card_limit), 0);
-    const totalUsed = cards.reduce((a, c) => a + Number(c.used_limit), 0);
-    if (totalLimit > 0) {
-      s += (1 - totalUsed / totalLimit) * 15;
+    if (totalCreditLimit > 0) {
+      s += (1 - totalCreditUsed / totalCreditLimit) * 15;
     } else {
       s += 15; // no cards = no debt
     }
@@ -96,32 +91,38 @@ export const FinancialHealthScore = () => {
     if (goals.length > 0) {
       const avgProgress = goals.reduce((a, g) => a + Math.min(1, g.current_amount / (g.target_amount || 1)), 0) / goals.length;
       s += avgProgress * 10;
+    } else {
+      s += 5; // neutral if no goals
     }
 
     // 6. Paid on time (10 pts)
-    if (transactions.length > 0) {
-      const paid = transactions.filter((t: any) => t.paid).length;
-      s += (paid / transactions.length) * 10;
+    // Simplification for backend approach: fewer pending counts is better
+    if (pendingCount === 0) {
+      s += 10;
+    } else if (pendingCount < 3) {
+      s += 5;
     }
 
     return Math.max(0, Math.min(100, s));
-  }, [transactions, allTransactions, budgets, accounts, cards, goals]);
+  }, [monthlyIncome, monthlyExpense, budgetAlerts, totalBalance, flowData, totalCreditLimit, totalCreditUsed, goals, pendingCount]);
 
   const tips = useMemo(() => {
     const t: string[] = [];
-    const income = transactions.filter((t: any) => t.type === 'income').reduce((a: number, t: any) => a + Number(t.amount), 0);
-    const expense = transactions.filter((t: any) => t.type === 'expense').reduce((a: number, t: any) => a + Number(t.amount), 0);
-    if (income > 0 && (income - expense) / income < 0.1) t.push('Tente poupar pelo menos 10% da sua renda.');
-    const overBudget = budgets.filter((b: any) => {
-      const spent = transactions.filter((tx: any) => tx.type === 'expense' && tx.category_id === b.category_id)
-        .reduce((a: number, tx: any) => a + Number(tx.amount), 0);
-      return spent > Number(b.planned_amount);
-    });
-    if (overBudget.length > 0) t.push(`${overBudget.length} orçamento(s) estourado(s) este mês.`);
-    const pending = transactions.filter((tx: any) => !tx.paid).length;
-    if (pending > 3) t.push(`Você tem ${pending} transações pendentes.`);
+    if (monthlyIncome > 0 && (monthlyIncome - monthlyExpense) / monthlyIncome < 0.1) {
+      t.push('Tente poupar pelo menos 10% da sua renda.');
+    }
+    
+    if (budgetAlerts) {
+      const overBudget = budgetAlerts.filter(b => b.percentage > 100);
+      if (overBudget.length > 0) t.push(`${overBudget.length} orçamento(s) estourado(s) este mês.`);
+    }
+
+    if (pendingCount > 3) {
+      t.push(`Você tem ${pendingCount} transações pendentes.`);
+    }
+
     return t;
-  }, [transactions, budgets]);
+  }, [monthlyIncome, monthlyExpense, budgetAlerts, pendingCount]);
 
   return (
     <motion.div

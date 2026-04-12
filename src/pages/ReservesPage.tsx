@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { IconPicker, renderIcon } from '@/components/IconPicker';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PiggyBank, Plus, Trash2, TrendingUp, ArrowDownCircle, ArrowUpCircle, Settings, Target, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -13,8 +14,8 @@ import { formatCurrency } from '@/lib/format';
 import { ResponsiveSheet } from '@/components/ui/responsive-sheet';
 import { Textarea } from '@/components/ui/textarea';
 
-const ICONS = ['🐷', '💰', '🚀', '✈️', '🏠', '🎓', '🏥', '🎯', '💎', '🌟'];
-const COLORS = ['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#EC4899', '#06B6D4', '#84CC16'];
+
+const COLORS = ['#00FF7F', '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#EC4899', '#06B6D4', '#84CC16'];
 
 function ReserveCard({ reserve, rules, transactions, onDeposit, onWithdraw, onEdit, onDelete }: {
   reserve: Reserve;
@@ -38,7 +39,7 @@ function ReserveCard({ reserve, rules, transactions, onDeposit, onWithdraw, onEd
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow-sm" style={{ backgroundColor: reserve.color + '20', border: `1px solid ${reserve.color}30` }}>
-            {reserve.icon}
+            {renderIcon(reserve.icon, "w-6 h-6")}
           </div>
           <div>
             <h3 className="font-semibold text-foreground">{reserve.name}</h3>
@@ -97,7 +98,7 @@ function ReserveCard({ reserve, rules, transactions, onDeposit, onWithdraw, onEd
 }
 
 export default function ReservesPage() {
-  const { reserves, rules, reserveTransactions, isLoading, addReserve, updateReserve, deleteReserve, addRule, deleteRule, depositToReserve, withdrawFromReserve, applyRulesToIncome } = useReserves();
+  const { reserves, rules, reserveTransactions, isLoading, isError, refetch, addReserve, updateReserve, deleteReserve, addRule, deleteRule, depositToReserve, withdrawFromReserve, applyRulesToIncome } = useReserves();
   const { toast } = useToast();
 
   const [showCreate, setShowCreate] = useState(false);
@@ -109,12 +110,12 @@ export default function ReservesPage() {
   const [simulateAmount, setSimulateAmount] = useState('');
 
   // Form state
-  const [form, setForm] = useState({ name: '', description: '', icon: '🐷', color: '#8B5CF6', target_amount: '' });
+  const [form, setForm] = useState({ name: '', description: '', icon: '🐷', color: '#00FF7F', target_amount: '' });
   const [ruleForm, setRuleForm] = useState<{ name: string; rule_type: 'percentage' | 'fixed' | 'conditional'; percentage: string; fixed_amount: string; condition_type: 'always' | 'greater_than' | 'less_than'; condition_value: string }>({ name: '', rule_type: 'percentage', percentage: '', fixed_amount: '', condition_type: 'always', condition_value: '' });
   const [moveAmount, setMoveAmount] = useState('');
   const [moveDesc, setMoveDesc] = useState('');
 
-  const resetForm = () => setForm({ name: '', description: '', icon: '🐷', color: '#8B5CF6', target_amount: '' });
+  const resetForm = () => setForm({ name: '', description: '', icon: 'FaPiggyBank', color: '#00FF7F', target_amount: '' });
 
   const handleCreate = async () => {
     if (!form.name) return;
@@ -175,6 +176,17 @@ export default function ReservesPage() {
     );
   }
 
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+        <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center text-3xl">⚠️</div>
+        <h3 className="font-semibold text-foreground">Erro ao carregar reservas</h3>
+        <p className="text-sm text-muted-foreground max-w-sm">Não foi possível buscar seus dados. Verifique sua conexão e tente novamente.</p>
+        <Button onClick={() => refetch()} variant="outline" className="rounded-xl">Tentar novamente</Button>
+      </div>
+    );
+  }
+
   const ReserveForm = (
     <div className="space-y-4">
       <div>
@@ -185,12 +197,10 @@ export default function ReservesPage() {
         <Label className="text-xs text-muted-foreground">Descrição (opcional)</Label>
         <Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Para o quê é essa reserva?" className="mt-1 bg-secondary border-0 rounded-xl text-sm" rows={2} />
       </div>
-      <div>
-        <Label className="text-xs text-muted-foreground">Ícone</Label>
-        <div className="mt-1 flex flex-wrap gap-2">
-          {ICONS.map(icon => (
-            <button key={icon} onClick={() => setForm(f => ({ ...f, icon }))} className={`w-10 h-10 rounded-xl text-lg transition-all ${form.icon === icon ? 'bg-primary/20 ring-2 ring-primary' : 'bg-secondary hover:bg-muted'}`}>{icon}</button>
-          ))}
+      <div className="flex items-start gap-4">
+        <div className="shrink-0">
+          <Label className="text-xs text-muted-foreground mb-1 block">Ícone</Label>
+          <IconPicker value={form.icon} onChange={icon => setForm(f => ({ ...f, icon }))} className="bg-secondary rounded-xl h-12 w-12" />
         </div>
       </div>
       <div>

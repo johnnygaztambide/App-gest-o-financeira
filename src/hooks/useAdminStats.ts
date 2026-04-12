@@ -17,6 +17,10 @@ export interface PlatformMetrics {
   transactions_this_month: number;
   active_users_30d: number;
   new_users_7d: number;
+  total_income: number;
+  total_expense: number;
+  churn_rate: number;
+  mom_growth: number;
 }
 
 export const useAdminStats = () => {

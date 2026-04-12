@@ -6,7 +6,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { motion } from 'framer-motion';
 import {
   Plus, Target, Trash2, Calculator, Wallet, TrendingUp,
-  Calendar, ArrowUpDown, SlidersHorizontal, X, Pencil, ChevronRight,
+  Calendar, ArrowUpDown, SlidersHorizontal, X, Pencil, ChevronDown, RefreshCw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,17 +19,12 @@ import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-} from 'recharts';
+import { GoalCard } from '@/components/GoalCard';
+import { GoalsSummary } from '@/components/GoalsSummary';
+import { GoalsChart } from '@/components/GoalsChart';
 
 const formatCurrency = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
-
-const formatCompact = (v: number) => {
-  if (v >= 1000) return `R$ ${(v / 1000).toFixed(1)}k`;
-  return `R$ ${v.toFixed(0)}`;
-};
 
 // Compute goal status from data
 type GoalStatus = 'not_started' | 'in_progress' | 'finished' | 'cancelled';
@@ -44,11 +39,11 @@ const getGoalStatus = (goal: any): GoalStatus => {
   return 'not_started';
 };
 
-const statusConfig: Record<GoalStatus, { label: string; color: string; bg: string; dot: string }> = {
-  not_started: { label: 'Não iniciada', color: '#f97316', bg: 'bg-orange-50 dark:bg-orange-950/30', dot: 'bg-orange-500' },
-  in_progress: { label: 'Em progresso', color: '#10b981', bg: 'bg-emerald-50 dark:bg-emerald-950/30', dot: 'bg-emerald-500' },
-  finished: { label: 'Concluída', color: '#6366f1', bg: 'bg-indigo-50 dark:bg-indigo-950/30', dot: 'bg-indigo-500' },
-  cancelled: { label: 'Expirada', color: '#ef4444', bg: 'bg-red-50 dark:bg-red-950/30', dot: 'bg-red-500' },
+const statusConfig: Record<GoalStatus, { label: string; color: string; bg: string; dot: string; ring?: string }> = {
+  not_started: { label: 'Not started', color: '#f97316', bg: 'bg-orange-50 dark:bg-orange-950/30', dot: 'bg-orange-500' },
+  in_progress: { label: 'In progress', color: '#10b981', bg: 'bg-emerald-50 dark:bg-emerald-950/30', dot: 'bg-emerald-500' },
+  finished: { label: 'Finished', color: '#6366f1', bg: 'bg-indigo-50 dark:bg-indigo-950/30', dot: 'bg-indigo-500' },
+  cancelled: { label: 'Canceled', color: '#ef4444', bg: 'bg-red-50 dark:bg-red-950/30', dot: 'bg-red-500' },
 };
 
 const GoalsPage = () => {
@@ -318,280 +313,145 @@ const GoalsPage = () => {
   // ==================== DESKTOP VIEW ====================
   if (!isMobile) {
     return (
-      <div className="p-6 lg:p-8 max-w-[1400px] mx-auto">
-        {/* Page Header */}
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h1 className="font-display text-2xl font-bold tracking-tight">Metas Financeiras</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Crie metas e acompanhe seu progresso de poupança</p>
+      <div className="px-6 py-6 max-w-[1600px] mx-auto space-y-6">
+        {/* Header Controls */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            {/* Calendar button - pill */}
+            <button className="flex items-center justify-center h-10 px-3.5 rounded-full border border-border bg-card hover:bg-muted transition-colors">
+              <Calendar className="w-4 h-4 text-muted-foreground" />
+            </button>
+
+            {/* This year button - pill */}
+            <button className="flex items-center justify-center h-10 px-4 rounded-full border border-border bg-card hover:bg-muted transition-colors">
+              <span className="text-xs font-medium text-foreground">This year</span>
+            </button>
+
+            {/* Reorder button - pill */}
+            <button className="flex items-center justify-center h-10 w-10 rounded-full border border-border bg-card hover:bg-muted transition-colors">
+              <ArrowUpDown className="w-4 h-4 text-muted-foreground" />
+            </button>
+
+            {/* Sort by - pill */}
+            <Select value={sortBy} onValueChange={(v) => setSortBy(v as typeof sortBy)}>
+              <SelectTrigger className="flex items-center justify-center h-10 px-4 rounded-full border border-border bg-card hover:bg-muted transition-colors w-auto shadow-none focus:ring-0">
+                <span className="text-xs font-medium text-foreground">Sort by: Name A-Z</span>
+                <ChevronDown className="w-3.5 h-3.5 ml-1 text-muted-foreground" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="name">Name A-Z</SelectItem>
+                <SelectItem value="date">Due Date</SelectItem>
+                <SelectItem value="amount">Amount</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {/* Filter button - pill */}
+            <button className="flex items-center justify-center h-10 w-10 rounded-full border border-border bg-card hover:bg-muted transition-colors">
+              <SlidersHorizontal className="w-4 h-4 text-muted-foreground" />
+            </button>
           </div>
-          <Button onClick={() => setShowAdd(true)} className="gradient-primary text-primary-foreground rounded-xl gap-2">
-            <Plus className="w-4 h-4" /> Nova meta
+
+          {/* Add new goal button - pill purple */}
+          <Button
+            onClick={() => setShowAdd(true)}
+            className="h-10 px-5 gap-2 rounded-full font-medium text-sm shadow-none text-white hover:opacity-90 transition-opacity"
+            style={{ backgroundColor: '#00FF7F' }}
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add new goal</span>
           </Button>
         </div>
 
-        {/* Filter toolbar */}
-        <div className="flex items-center gap-3 mb-2 flex-wrap">
-          <button className="flex items-center gap-1.5 text-xs border rounded-lg px-3 py-1.5 hover:bg-secondary transition-colors text-muted-foreground">
-            <Calendar className="w-3 h-3" /> Este ano
-          </button>
-          <button className="flex items-center gap-1.5 text-xs border rounded-lg px-3 py-1.5 hover:bg-secondary transition-colors text-muted-foreground">
-            <ArrowUpDown className="w-3 h-3" />
-            <Select value={sortBy} onValueChange={(v) => setSortBy(v as typeof sortBy)}>
-              <SelectTrigger className="border-0 h-auto p-0 bg-transparent text-xs shadow-none focus:ring-0 w-auto gap-1">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="name">Ordenar: Nome A-Z</SelectItem>
-                <SelectItem value="date">Ordenar: Prazo</SelectItem>
-                <SelectItem value="amount">Ordenar: Valor</SelectItem>
-              </SelectContent>
-            </Select>
-          </button>
-          <button className="flex items-center gap-1.5 text-xs border rounded-lg px-3 py-1.5 hover:bg-secondary transition-colors text-muted-foreground">
-            <SlidersHorizontal className="w-3 h-3" />
-          </button>
-        </div>
-
-        {/* Status filter pills */}
-        <div className="flex items-center gap-2 mb-4 flex-wrap">
+        {/* Filter Pills Row */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Active status filter - pill */}
           {statusFilter !== 'all' && (
-            <span className="flex items-center gap-1 text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full font-medium">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-full border border-primary/20 text-primary text-xs font-medium"
+              style={{ backgroundColor: 'rgba(139, 92, 246, 0.08)' }}
+            >
               {statusConfig[statusFilter].label}
-              <button onClick={() => setStatusFilter('all')}><X className="w-3 h-3" /></button>
-            </span>
-          )}
-          {(['in_progress', 'not_started', 'finished', 'cancelled'] as GoalStatus[])
-            .filter(s => s !== statusFilter)
-            .map(s => (
               <button
-                key={s}
-                onClick={() => setStatusFilter(s)}
-                className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setStatusFilter('all')}
+                className="ml-0.5 hover:bg-primary/20 rounded-full p-0.5 transition-colors"
               >
-                {statusConfig[s].label} ↓
+                <X className="w-3 h-3" />
               </button>
-            ))}
-          {statusFilter !== 'all' && (
-            <button onClick={() => setStatusFilter('all')} className="text-xs text-muted-foreground hover:text-foreground ml-2">
-              Limpar filtros
-            </button>
+            </motion.div>
           )}
-          <span className="text-xs text-muted-foreground ml-auto">{filteredGoals.length} itens</span>
+
+          {/* Due date filter - pill */}
+          <button className="flex items-center gap-1 px-3 py-1.5 rounded-full border border-border bg-card text-xs font-medium text-muted-foreground hover:bg-muted transition-colors">
+            Due date
+            <ChevronDown className="w-3 h-3" />
+          </button>
+
+          {/* Amount filter - pill */}
+          <button className="flex items-center gap-1 px-3 py-1.5 rounded-full border border-border bg-card text-xs font-medium text-muted-foreground hover:bg-muted transition-colors">
+            Amount
+            <ChevronDown className="w-3 h-3" />
+          </button>
+
+          {/* Reset all - text only */}
+          <button
+            onClick={() => { setStatusFilter('all'); setSortBy('name'); }}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary hover:text-primary/80 transition-colors group"
+          >
+            <RefreshCw className="w-3 h-3 group-hover:rotate-180 transition-transform duration-500" />
+            Reset all
+          </button>
+
+          {/* Items count */}
+          <div className="ml-auto text-xs text-muted-foreground">
+            {filteredGoals.length} items
+          </div>
         </div>
 
-        {/* Empty state */}
-        {goals.length === 0 && (
+        {/* Goals Grid */}
+        {goals.length === 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-card rounded-2xl border p-12 text-center mb-6"
+            className="h-[400px] flex flex-col items-center justify-center bg-card/20 backdrop-blur-md border border-dashed border-border/50 rounded-[32px] text-center"
           >
-            <div className="w-48 h-48 mx-auto mb-6 flex items-center justify-center opacity-80">
-              <Target className="w-24 h-24 text-primary/20" />
+            <div className="w-24 h-24 bg-primary/5 rounded-full flex items-center justify-center mb-6">
+              <Target className="w-12 h-12 text-primary/20" />
             </div>
-            <h3 className="text-lg font-semibold mb-1">Você ainda não adicionou nenhuma meta</h3>
-            <p className="text-sm text-muted-foreground mb-6">
-              Comece a planejar seu futuro agora! Crie sua primeira meta e comece a poupar
-            </p>
-            <Button onClick={() => setShowAdd(true)} className="gradient-primary text-primary-foreground rounded-xl gap-2">
-              <Plus className="w-4 h-4" /> Nova meta
-            </Button>
+            <h3 className="text-xl font-bold mb-2 text-foreground/80">No goals found</h3>
+            <p className="text-muted-foreground max-w-xs mb-8">Start planning your future today by creating your first goal.</p>
+            <Button onClick={() => setShowAdd(true)} className="rounded-2xl px-8 h-12 font-bold">Create first goal</Button>
           </motion.div>
-        )}
-
-        {/* Goal Cards Grid */}
-        {filteredGoals.length > 0 && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            {filteredGoals.map((goal, i) => {
-              const pct = Number(goal.target_amount) > 0
-                ? Math.min((Number(goal.current_amount) / Number(goal.target_amount)) * 100, 100)
-                : 0;
-              const remaining = Math.max(0, Number(goal.target_amount) - Number(goal.current_amount));
-              const sc = statusConfig[goal.status];
-
-              return (
-                <motion.div
-                  key={goal.id}
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.05 }}
-                  className="bg-card rounded-2xl border p-5 group relative"
-                >
-                  {/* Header row */}
-                  <div className="flex items-start justify-between mb-1">
-                    <h3 className="font-semibold text-sm truncate pr-2">{goal.name}</h3>
-                    <button
-                      onClick={() => { setShowContribute(goal.id); }}
-                      className="p-1 rounded-lg hover:bg-secondary transition-colors flex-shrink-0"
-                      title="Aportar"
-                    >
-                      <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
-                    </button>
-                  </div>
-
-                  {/* Due date */}
-                  <p className="text-[11px] text-muted-foreground mb-3">
-                    {goal.deadline
-                      ? `Prazo — ${new Date(goal.deadline + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}`
-                      : 'Sem prazo definido'}
-                  </p>
-
-                  {/* Amount */}
-                  <div className="mb-3">
-                    <span className="text-xl font-bold font-display">
-                      {showValues ? formatCurrency(Number(goal.current_amount)).split(',')[0] : '••••'}
-                    </span>
-                    {showValues && (
-                      <span className="text-xl font-bold text-muted-foreground/40">
-                        ,{formatCurrency(Number(goal.current_amount)).split(',')[1]}
-                      </span>
-                    )}
-                    <span className="text-xs text-muted-foreground ml-0.5">
-                      /{showValues ? formatCurrency(Number(goal.target_amount)) : '••••'}
-                    </span>
-                  </div>
-
-                  {/* Progress bar with milestones */}
-                  <div className="mb-2">
-                    <div className="h-1.5 bg-secondary rounded-full overflow-hidden relative">
-                      <div
-                        className="h-full rounded-full transition-all"
-                        style={{ width: `${pct}%`, backgroundColor: sc.color }}
-                      />
-                      {/* Milestone markers */}
-                      {[25, 50, 75].map(m => (
-                        <div
-                          key={m}
-                          className={`absolute top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full border ${pct >= m ? 'bg-card border-current' : 'bg-secondary border-border'}`}
-                          style={{ left: `${m}%`, color: pct >= m ? sc.color : undefined }}
-                          title={`${m}%`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px]">
-                    <span className="px-1.5 py-0.5 rounded font-medium" style={{ color: sc.color, backgroundColor: sc.color + '15' }}>
-                      {pct.toFixed(0)}%
-                    </span>
-                  </div>
-
-                  {/* Remaining */}
-                  <div className="mt-2 pt-2 border-t border-border/50">
-                    <p className="text-[10px] text-muted-foreground">Falta para completar</p>
-                    <p className="text-xs font-semibold">
-                      {showValues ? formatCurrency(remaining) : '••••'}
-                    </p>
-                  </div>
-
-                  {/* Delete button (shown on hover) */}
-                  <button
-                    onClick={() => setDeleteId(goal.id)}
-                    className="absolute top-2 right-10 p-1 rounded-lg hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-opacity"
-                  >
-                    <Trash2 className="w-3 h-3 text-destructive" />
-                  </button>
-                </motion.div>
-              );
-            })}
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            {filteredGoals.map((goal, i) => (
+              <GoalCard
+                key={goal.id}
+                goal={goal as any}
+                status={goal.status}
+                showValues={showValues}
+                onEdit={setShowContribute}
+                onDelete={setDeleteId}
+                index={i}
+              />
+            ))}
           </div>
         )}
 
-        {/* Bottom Row: Total Goals + Savings Overview */}
-        <div className="grid grid-cols-12 gap-6">
-          {/* Total Goals */}
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="col-span-5 bg-card rounded-2xl border p-6"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-base">Total de metas</h3>
-              <span className="text-xs text-muted-foreground">Este ano</span>
-            </div>
-
-            <p className="text-4xl font-display font-bold mb-6">{goals.length}</p>
-
-            <div className="grid grid-cols-2 gap-3">
-              {(['not_started', 'in_progress', 'cancelled', 'finished'] as GoalStatus[]).map(s => {
-                const sc = statusConfig[s];
-                return (
-                  <button
-                    key={s}
-                    onClick={() => setStatusFilter(s === statusFilter ? 'all' : s)}
-                    className={`flex items-center gap-2.5 p-3 rounded-xl transition-colors ${statusFilter === s ? 'ring-2 ring-primary/30' : ''
-                      } hover:bg-muted/50`}
-                  >
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${sc.bg}`}>
-                      <Target className="w-4 h-4" style={{ color: sc.color }} />
-                    </div>
-                    <div className="text-left">
-                      <p className="text-[10px] text-muted-foreground leading-tight">{sc.label}</p>
-                      <p className="text-lg font-bold leading-tight">{statusCounts[s]}</p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </motion.div>
-
-          {/* Savings Overview Chart */}
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 }}
-            className="col-span-7 bg-card rounded-2xl border p-6"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-base">Visão geral das poupanças</h3>
-              <div className="flex items-center gap-3 text-xs">
-                <span className="text-primary font-medium border-b-2 border-primary pb-0.5">Este ano</span>
-                <span className="text-muted-foreground hover:text-foreground cursor-pointer">Mesmo período ano anterior</span>
-              </div>
-            </div>
-
-            <ResponsiveContainer width="100%" height={220}>
-              <AreaChart data={savingsChartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="savingsGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                <XAxis
-                  dataKey="month"
-                  tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
-                  axisLine={false}
-                  tickLine={false}
-                  tickFormatter={(v) => formatCompact(v)}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'hsl(var(--card))',
-                    border: '1px solid hsl(var(--border))',
-                    borderRadius: '12px',
-                    fontSize: '12px',
-                  }}
-                  formatter={(value: number) => formatCurrency(value)}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="amount"
-                  stroke="hsl(var(--primary))"
-                  strokeWidth={2}
-                  fill="url(#savingsGrad)"
-                  name="Savings"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </motion.div>
+        {/* Bottom Dashboard Widgets */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+          <div className="lg:col-span-4">
+            <GoalsSummary
+              total={goals.length}
+              counts={statusCounts}
+              activeFilter={statusFilter}
+              onFilterChange={setStatusFilter}
+            />
+          </div>
+          <div className="lg:col-span-8 min-h-[380px]">
+            <GoalsChart data={savingsChartData} />
+          </div>
         </div>
 
         {renderSheets()}

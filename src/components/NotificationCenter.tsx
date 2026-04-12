@@ -192,10 +192,10 @@ export const NotificationCenter = () => {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button className="relative p-2 rounded-lg hover:bg-muted transition-colors">
-          <Bell className="w-4 h-4 text-muted-foreground" />
+        <button className="relative h-10 w-10 rounded-xl border border-border/50 bg-card/60 backdrop-blur-sm text-muted-foreground hover:bg-accent hover:border-border hover:text-accent-foreground transition-all duration-200 inline-flex items-center justify-center">
+          <Bell className="w-4 h-4" />
           {unreadCount > 0 && (
-            <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-expense text-[10px] font-bold text-white flex items-center justify-center">
+            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-expense text-[10px] font-bold text-white flex items-center justify-center">
               {unreadCount}
             </span>
           )}
@@ -247,8 +247,8 @@ const NotifItem = ({ notif, onDismiss, onNavigate }: { notif: Notification; onDi
   const Icon = notif.icon;
   const colorClass =
     notif.type === 'warning' ? 'text-warning bg-warning/10' :
-    notif.type === 'success' ? 'text-income bg-income/10' :
-    'text-primary bg-primary/10';
+      notif.type === 'success' ? 'text-income bg-income/10' :
+        'text-primary bg-primary/10';
 
   return (
     <div className="p-3 border-b last:border-0 hover:bg-muted/30 transition-colors">

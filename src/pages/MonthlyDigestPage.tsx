@@ -11,6 +11,7 @@ import { useBudgets } from '@/hooks/useBudgets';
 import { useGoals } from '@/hooks/useGoals';
 import { useToast } from '@/hooks/use-toast';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { useNavigate } from 'react-router-dom';
 
 const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 const COLORS = ['#7C3AED', '#3b82f6', '#f97316', '#ef4444', '#10b981', '#ec4899', '#06b6d4'];
@@ -23,6 +24,7 @@ export default function MonthlyDigestPage() {
   const { budgets } = useBudgets();
   const { goals } = useGoals();
   const { toast } = useToast();
+  const navigateDigest = useNavigate();
 
   const today = new Date();
   const [viewDate, setViewDate] = useState(new Date(today.getFullYear(), today.getMonth() - 1, 1));
@@ -92,23 +94,17 @@ export default function MonthlyDigestPage() {
   if (isLoading) return <div className="p-6 space-y-4">{[1,2,3].map(i => <Skeleton key={i} className="h-32 w-full rounded-2xl" />)}</div>;
 
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-4xl mx-auto">
-      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold font-display">Relatório Mensal</h1>
-          <p className="text-muted-foreground text-sm">Resumo completo da sua vida financeira</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setViewDate(new Date(year, month - 1, 1))}>
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <span className="font-semibold text-sm min-w-28 text-center">{MONTHS[month]} {year}</span>
-          <Button variant="outline" size="icon" className="h-8 w-8" disabled={viewDate >= new Date(today.getFullYear(), today.getMonth(), 1)} onClick={() => setViewDate(new Date(year, month + 1, 1))}>
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleShare} className="gap-2"><Share2 className="h-3.5 w-3.5" /> Compartilhar</Button>
-        </div>
-      </motion.div>
+    <div className="space-y-6">
+      <div className="flex items-center justify-end gap-2">
+        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setViewDate(new Date(year, month - 1, 1))}>
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+        <span className="font-semibold text-sm min-w-28 text-center">{MONTHS[month]} {year}</span>
+        <Button variant="outline" size="icon" className="h-8 w-8" disabled={viewDate >= new Date(today.getFullYear(), today.getMonth(), 1)} onClick={() => setViewDate(new Date(year, month + 1, 1))}>
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+        <Button variant="outline" size="sm" onClick={handleShare} className="gap-2"><Share2 className="h-3.5 w-3.5" /> Compartilhar</Button>
+      </div>
 
       {/* Summary cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

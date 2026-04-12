@@ -30,7 +30,7 @@ export function PurchasePlannerTab() {
   const { plans, isLoading, addPlan, deletePlan } = usePurchasePlans();
   const { toast } = useToast();
   const [showSheet, setShowSheet] = useState(false);
-  const [form, setForm] = useState({ name: '', total_amount: '', saved_amount: '0', target_date: '', color: '#3B82F6', notes: '' });
+  const [form, setForm] = useState({ name: '', total_amount: '', saved_amount: '0', target_date: '', color: '#00FF7F', notes: '' });
 
   const handleSave = async () => {
     if (!form.name || !form.total_amount || !form.target_date) return;
@@ -46,7 +46,7 @@ export function PurchasePlannerTab() {
         linked_reserve_id: null,
         notes: form.notes || null,
       });
-      setForm({ name: '', total_amount: '', saved_amount: '0', target_date: '', color: '#3B82F6', notes: '' });
+      setForm({ name: '', total_amount: '', saved_amount: '0', target_date: '', color: '#00FF7F', notes: '' });
       setShowSheet(false);
       toast({ title: 'Compra planejada!' });
     } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }

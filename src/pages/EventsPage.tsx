@@ -20,7 +20,7 @@ const STATUS_CONFIG = {
 };
 
 const ICONS = ['✈️', '🏖️', '💍', '🏠', '🎓', '🎉', '🏋️', '🎸', '🌍', '🚗'];
-const COLORS = ['#3B82F6', '#8B5CF6', '#10B981', '#F59E0B', '#EF4444', '#EC4899'];
+const COLORS = ['#3B82F6', '#00FF7F', '#10B981', '#F59E0B', '#EF4444', '#EC4899'];
 
 function EventCard({ event, items, onOpen, onDelete }: { event: Event; items: EventItem[]; onOpen: () => void; onDelete: () => void }) {
   const totalEstimated = items.reduce((s, i) => s + i.estimated, 0);
@@ -66,7 +66,7 @@ function EventCard({ event, items, onOpen, onDelete }: { event: Event; items: Ev
 }
 
 export default function EventsPage() {
-  const { events, eventItems, isLoading, addEvent, updateEvent, deleteEvent, addEventItem, updateEventItem, deleteEventItem } = useEvents();
+  const { events, eventItems, isLoading, isError, refetch, addEvent, updateEvent, deleteEvent, addEventItem, updateEventItem, deleteEventItem } = useEvents();
   const { toast } = useToast();
 
   const [showCreate, setShowCreate] = useState(false);
@@ -105,6 +105,17 @@ export default function EventsPage() {
   const activeItems = activeEvent ? eventItems.filter(i => i.event_id === activeEvent.id) : [];
 
   if (isLoading) return <div className="space-y-4">{[1, 2].map(i => <Skeleton key={i} className="h-36 rounded-2xl" />)}</div>;
+
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+        <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center text-3xl">⚠️</div>
+        <h3 className="font-semibold text-foreground">Erro ao carregar eventos</h3>
+        <p className="text-sm text-muted-foreground max-w-sm">Não foi possível buscar seus dados. Verifique sua conexão e tente novamente.</p>
+        <Button onClick={() => refetch()} variant="outline" className="rounded-xl">Tentar novamente</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

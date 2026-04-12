@@ -21,14 +21,14 @@ const FREQ_LABELS: Record<string, { label: string; multiplier: number }> = {
   quarterly: { label: 'Trimestral', multiplier: 1 / 3 },
 };
 
-const COLORS = ['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#EC4899', '#06B6D4'];
+const COLORS = ['#00FF7F', '#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#EC4899', '#06B6D4'];
 
 export default function SubscriptionsPage() {
   const { subscriptions, isLoading, addSubscription, updateSubscription, deleteSubscription } = useSubscriptions();
   const { categories } = useCategories();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ name: '', amount: '', frequency: 'monthly', next_billing_date: '', category_id: '', color: '#8B5CF6', icon: 'credit-card', notes: '' });
+  const [form, setForm] = useState({ name: '', amount: '', frequency: 'monthly', next_billing_date: '', category_id: '', color: '#00FF7F', icon: 'credit-card', notes: '' });
 
   const activeSubscriptions = subscriptions.filter(s => s.active);
   const inactiveSubscriptions = subscriptions.filter(s => !s.active);
@@ -52,7 +52,7 @@ export default function SubscriptionsPage() {
         next_billing_date: form.next_billing_date || null, category_id: form.category_id || null,
         active: true, color: form.color, icon: form.icon, notes: form.notes || null,
       });
-      setForm({ name: '', amount: '', frequency: 'monthly', next_billing_date: '', category_id: '', color: '#8B5CF6', icon: 'credit-card', notes: '' });
+      setForm({ name: '', amount: '', frequency: 'monthly', next_billing_date: '', category_id: '', color: '#00FF7F', icon: 'credit-card', notes: '' });
       setOpen(false);
       toast({ title: 'Assinatura adicionada' });
     } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
@@ -117,7 +117,7 @@ export default function SubscriptionsPage() {
               return (
                 <div key={s.id} className="flex items-center justify-between p-2 rounded-lg bg-muted/40">
                   <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full" style={{ background: s.color || '#8B5CF6' }} />
+                    <div className="w-2 h-2 rounded-full" style={{ background: s.color || '#00FF7F' }} />
                     <span className="text-sm">{s.name}</span>
                   </div>
                   <div className="flex items-center gap-3">
@@ -149,7 +149,7 @@ export default function SubscriptionsPage() {
             <motion.div key={s.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
               <Card className="border-0 bg-muted/40">
                 <CardContent className="p-4 flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-bold" style={{ background: s.color || '#8B5CF6' }}>
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center text-black text-sm font-bold" style={{ background: s.color || '#00FF7F' }}>
                     {s.name.substring(0, 2).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">

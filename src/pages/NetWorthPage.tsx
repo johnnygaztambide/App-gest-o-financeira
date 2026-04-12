@@ -12,6 +12,7 @@ import { useAccounts } from '@/hooks/useAccounts';
 import { useGoals } from '@/hooks/useGoals';
 import { useToast } from '@/hooks/use-toast';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
+import { useNavigate } from 'react-router-dom';
 
 const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
@@ -20,6 +21,7 @@ export default function NetWorthPage() {
   const { accounts } = useAccounts();
   const { goals } = useGoals();
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: '', amount: '', category: 'loan', color: '#EF4444', due_date: '' });
@@ -81,16 +83,12 @@ export default function NetWorthPage() {
   );
 
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-5xl mx-auto">
-      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold font-display">Patrimônio Líquido</h1>
-          <p className="text-muted-foreground text-sm">Visão completa dos seus ativos e passivos</p>
-        </div>
+    <div className="space-y-6">
+      <div className="flex items-center justify-end">
         <Button variant="outline" size="sm" onClick={handleSaveSnapshot} className="gap-2">
           <RefreshCw className="h-4 w-4" /> Salvar Snapshot
         </Button>
-      </motion.div>
+      </div>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useCategories } from '@/hooks/useCategories';
 import { useAccounts } from '@/hooks/useAccounts';
@@ -14,6 +15,11 @@ import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { EmptyState } from '@/components/EmptyState';
+import { BarChart3, PieChart as PieChartIcon, History, Search } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+
+const MonthlyDigestContent = lazy(() => import('@/pages/MonthlyDigestPage'));
 
 const formatCurrency = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
@@ -27,6 +33,9 @@ const StatsPage = () => {
   const { accounts } = useAccounts();
   const { cards } = useCards();
   const { budgets } = useBudgets();
+  const navigateStats = useNavigate();
+  const [statsSearchParams, setStatsSearchParams] = useSearchParams();
+  const statsSubTab = statsSearchParams.get('tab') === 'digest' ? 'digest' : 'analysis';
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [periodFilter, setPeriodFilter] = useState<'month' | 'quarter' | 'semester' | 'year'>('month');
@@ -209,7 +218,7 @@ const StatsPage = () => {
   );
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
+    <div className="space-y-6">
       <div className="flex items-center justify-between mb-1">
         <h1 className="font-display text-2xl font-bold">Estatísticas</h1>
         <div className="flex items-center gap-2">
@@ -232,7 +241,35 @@ const StatsPage = () => {
       </div>
       <p className="text-sm text-muted-foreground mb-4">Análise detalhada das suas finanças</p>
 
-      <div className="bg-card rounded-xl border p-3 mb-4">
+      {/* Sub-navigation tabs */}
+      <div className="flex gap-1 bg-secondary/50 rounded-xl p-1 w-fit mb-4">
+        <button
+          onClick={() => setStatsSearchParams({})}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+            statsSubTab === 'analysis' ? 'font-semibold bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          Análise
+        </button>
+        <button
+          onClick={() => setStatsSearchParams({ tab: 'digest' })}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+            statsSubTab === 'digest' ? 'font-semibold bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          Relatório Mensal
+        </button>
+      </div>
+
+      {statsSubTab === 'digest' && (
+        <Suspense fallback={<div className="space-y-4"><Skeleton className="h-40 rounded-2xl" /><Skeleton className="h-40 rounded-2xl" /></div>}>
+          <MonthlyDigestContent />
+        </Suspense>
+      )}
+
+      {statsSubTab === 'analysis' && (<>
+
+      <div className="glass-card rounded-2xl border p-3 mb-4">
         <MonthSelector />
       </div>
 
@@ -247,11 +284,10 @@ const StatsPage = () => {
           <button
             key={p.key}
             onClick={() => setPeriodFilter(p.key)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all border ${
-              periodFilter === p.key
+            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all border ${periodFilter === p.key
                 ? 'bg-primary/10 border-primary/30 text-primary'
                 : 'border-border text-muted-foreground hover:text-foreground'
-            }`}
+              }`}
           >
             {p.label}
           </button>
@@ -266,7 +302,7 @@ const StatsPage = () => {
           { label: 'Despesas', value: expense, icon: TrendingDown, color: 'text-expense' },
           { label: 'Balanço', value: balance, icon: DollarSign, color: balance >= 0 ? 'text-income' : 'text-expense' },
         ].map((item, i) => (
-          <motion.div key={item.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }} className="bg-card rounded-xl border p-4">
+          <motion.div key={item.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }} className="glass-card rounded-2xl border p-4 premium-shadow">
             <div className="flex items-center gap-1.5 mb-1">
               <item.icon className="w-3.5 h-3.5 text-muted-foreground" />
               <span className="text-xs text-muted-foreground">{item.label}</span>
@@ -278,19 +314,27 @@ const StatsPage = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         {/* Monthly evolution chart with clickable legend */}
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-card rounded-xl border p-5">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card rounded-2xl border p-5 premium-shadow">
           <h3 className="font-semibold text-sm mb-4">Evolução Mensal (12 meses)</h3>
           <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={monthlyData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="month" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-                <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-                <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }} />
-                {showIncomeLine && <Line type="monotone" dataKey="income" name="Receitas" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />}
-                {showExpenseLine && <Line type="monotone" dataKey="expense" name="Despesas" stroke="#ef4444" strokeWidth={2} dot={{ r: 3 }} />}
-              </LineChart>
-            </ResponsiveContainer>
+            {monthlyData.every(d => d.income === 0 && d.expense === 0) ? (
+              <EmptyState
+                icon={History}
+                title="Sem histórico"
+                description="Os dados de evolução aparecerão conforme você registra suas transações."
+              />
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={monthlyData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis dataKey="month" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+                  <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+                  <Tooltip formatter={(value: number) => formatCurrency(value)} contentStyle={{ borderRadius: '12px', border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }} />
+                  {showIncomeLine && <Line type="monotone" dataKey="income" name="Receitas" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />}
+                  {showExpenseLine && <Line type="monotone" dataKey="expense" name="Despesas" stroke="#ef4444" strokeWidth={2} dot={{ r: 3 }} />}
+                </LineChart>
+              </ResponsiveContainer>
+            )}
           </div>
           {renderClickableLegend(
             showIncomeLine, () => setShowIncomeLine(v => !v), 'Receitas', '#10b981',
@@ -300,7 +344,7 @@ const StatsPage = () => {
 
         {/* Pie chart with drill-down */}
         {pieData.length > 0 && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-card rounded-xl border p-5">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card rounded-2xl border p-5 premium-shadow">
             <h3 className="font-semibold text-sm mb-4">Despesas por Categoria</h3>
             <div className="h-48">
               <ResponsiveContainer width="100%" height="100%">
@@ -569,11 +613,11 @@ const StatsPage = () => {
         const totalAccBal = accounts.reduce((s, a) => s + Number(a.balance), 0);
         const totalDebt = cards.reduce((s, c) => s + Number(c.used_limit), 0);
         const currentNetWorth = totalAccBal - totalDebt;
-        
+
         const nwData: { month: string; value: number }[] = [];
         let runNW = currentNetWorth;
         const months: { month: string; net: number }[] = [];
-        
+
         for (let i = 0; i <= 11; i++) {
           const d = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - i, 1);
           const monthLabel = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
@@ -585,7 +629,7 @@ const StatsPage = () => {
           const exp = mTxs.filter((t: any) => t.type === 'expense').reduce((s: number, t: any) => s + Number(t.amount), 0);
           months.push({ month: monthLabel, net: inc - exp });
         }
-        
+
         // Build backwards: current is known, subtract net to get previous
         for (let i = 0; i < months.length; i++) {
           nwData.unshift({ month: months[i].month, value: Math.round(runNW) });
@@ -629,7 +673,7 @@ const StatsPage = () => {
         if (tags.length === 0) return null;
         const maxFreq = Math.max(...tags.map(t => t[1]));
         const tagColors = ['#7C3AED', '#3b82f6', '#f97316', '#ef4444', '#10b981', '#ec4899', '#06b6d4', '#f59e0b'];
-        
+
         return (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }} className="bg-card rounded-xl border p-5 mt-6">
             <h3 className="font-semibold text-sm mb-4">Nuvem de Tags</h3>
@@ -745,7 +789,7 @@ const StatsPage = () => {
                   <BarChart data={avgByDay}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis dataKey="day" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-                    <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" tickFormatter={v => `R$${(v/1000).toFixed(0)}k`} />
+                    <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" tickFormatter={v => `R$${(v / 1000).toFixed(0)}k`} />
                     <Tooltip formatter={(v: number) => formatCurrency(v)} />
                     <Bar dataKey="avg" name="Média de gastos" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                   </BarChart>
@@ -834,6 +878,7 @@ const StatsPage = () => {
           <p className="text-sm">Nenhum dado para exibir neste mês</p>
         </div>
       )}
+      </>)}
     </div>
   );
 };

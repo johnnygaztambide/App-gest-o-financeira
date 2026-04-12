@@ -242,6 +242,8 @@ export function useReserves() {
     rules: rulesQuery.data ?? [],
     reserveTransactions: reserveTxQuery.data ?? [],
     isLoading: reservesQuery.isLoading,
+    isError: reservesQuery.isError,
+    refetch: reservesQuery.refetch,
     addReserve,
     updateReserve,
     deleteReserve,

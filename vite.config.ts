@@ -8,21 +8,13 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
-    hmr: {
-      overlay: false,
-    },
   },
-  plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
+  plugins: [
+    react(),
+    mode === 'development' &&
+    componentTagger(),
+  ].filter(Boolean),
   resolve: {
-    dedupe: [
-      "react",
-      "react-dom",
-      "react/jsx-runtime",
-      "recharts",
-      "framer-motion",
-      "next-themes",
-      "@tanstack/react-query",
-    ],
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
@@ -30,19 +22,12 @@ export default defineConfig(({ mode }) => ({
   optimizeDeps: {
     force: true,
     include: [
-      "react",
-      "react-dom",
-      "react/jsx-runtime",
-      "recharts",
-      "framer-motion",
-      "next-themes",
-      "@tanstack/react-query",
-      "@radix-ui/react-tooltip",
-      "@radix-ui/react-dialog",
-      "@radix-ui/react-popover",
-      "@radix-ui/react-select",
-      "@radix-ui/react-dropdown-menu",
-      "react-router-dom",
-    ],
-  },
+      'react-router-dom',
+      '@supabase/supabase-js',
+      '@tanstack/react-query',
+      'framer-motion',
+      'lucide-react',
+      'recharts'
+    ]
+  }
 }));

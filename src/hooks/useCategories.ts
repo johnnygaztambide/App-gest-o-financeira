@@ -41,7 +41,7 @@ export function useCategories() {
       const defaults = [
         { name: 'Alimentação', icon: '🍔', type: 'expense', color: '#f97316' },
         { name: 'Transporte', icon: '🚗', type: 'expense', color: '#3b82f6' },
-        { name: 'Moradia', icon: '🏠', type: 'expense', color: '#8b5cf6' },
+        { name: 'Moradia', icon: '🏠', type: 'expense', color: '#00FF7F' },
         { name: 'Saúde', icon: '💊', type: 'expense', color: '#ef4444' },
         { name: 'Educação', icon: '📚', type: 'expense', color: '#06b6d4' },
         { name: 'Lazer', icon: '🎮', type: 'expense', color: '#ec4899' },

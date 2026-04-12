@@ -136,6 +136,8 @@ export function useEvents() {
     events: eventsQuery.data ?? [],
     eventItems: itemsQuery.data ?? [],
     isLoading: eventsQuery.isLoading,
+    isError: eventsQuery.isError,
+    refetch: eventsQuery.refetch,
     addEvent,
     updateEvent,
     deleteEvent,
