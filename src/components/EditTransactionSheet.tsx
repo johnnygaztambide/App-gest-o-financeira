@@ -150,6 +150,7 @@ export const EditTransactionSheet = ({ open, onOpenChange, transaction }: Props)
         account_id: selectedAccountId || null,
         card_id: selectedCardId || null,
         receipt_url: receiptUrl || null,
+        merchant: merchant || null,
       };
 
       if (editAll && transaction.installment_group_id) {

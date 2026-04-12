@@ -27,9 +27,6 @@ export const INVESTMENT_TYPES: Record<Investment['type'], string> = {
   other: 'Outro',
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
-
 export function useInvestments() {
   const { session } = useAuth();
   const qc = useQueryClient();
@@ -39,7 +36,7 @@ export function useInvestments() {
     queryKey: ['investments', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await db.from('investments').select('*').eq('user_id', userId!).order('created_at', { ascending: false });
+      const { data, error } = await supabase.from('investments').select('*').eq('user_id', userId!).order('created_at', { ascending: false });
       if (error) throw error;
       return data as Investment[];
     },
@@ -47,7 +44,7 @@ export function useInvestments() {
 
   const addInvestment = useMutation({
     mutationFn: async (payload: Omit<Investment, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => {
-      const { data, error } = await db.from('investments').insert({ ...payload, user_id: userId! }).select().single();
+      const { data, error } = await supabase.from('investments').insert({ ...payload, user_id: userId! }).select().single();
       if (error) throw error;
       return data;
     },
@@ -56,7 +53,7 @@ export function useInvestments() {
 
   const updateInvestment = useMutation({
     mutationFn: async ({ id, ...payload }: Partial<Investment> & { id: string }) => {
-      const { data, error } = await db.from('investments').update(payload).eq('id', id).select().single();
+      const { data, error } = await supabase.from('investments').update(payload).eq('id', id).select().single();
       if (error) throw error;
       return data;
     },
@@ -65,7 +62,7 @@ export function useInvestments() {
 
   const deleteInvestment = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await db.from('investments').delete().eq('id', id);
+      const { error } = await supabase.from('investments').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['investments'] }),

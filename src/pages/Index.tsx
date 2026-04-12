@@ -8,9 +8,9 @@ import { MonthSelector } from '@/components/MonthSelector';
 import { useDashboardSummary, useMoneyFlow, useCategoryComparison } from '@/hooks/useDashboard';
 import { motion } from 'framer-motion';
 import {
-  ArrowUpRight, Plus, Settings2,
-  Calendar, ChevronDown, TrendingUp, TrendingDown,
-  ChevronRight, Target, Car, Home,
+  ArrowUpRight, Plus,
+  TrendingUp, TrendingDown,
+  ChevronRight,
 } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -59,8 +59,8 @@ const Dashboard = () => {
   const totalSavings = summary?.total_savings ?? goals.reduce((s, g) => s + g.current_amount, 0);
 
   // Calcular variações percentuais
-  const calculateChange = (current: number, previous: number): number => {
-    if (previous === 0) return 0;
+  const calculateChange = (current: number, previous: number): number | null => {
+    if (previous === 0) return null;
     return ((current - previous) / previous) * 100;
   };
 
@@ -146,8 +146,8 @@ const Dashboard = () => {
   }: {
     title: string;
     value: number;
-    change: number;
-    isPositive: boolean;
+    change: number | null;
+    isPositive: boolean | null;
     delay?: number;
   }) => {
     const { integer, decimal } = formatCurrencyInteger(value);
@@ -161,9 +161,6 @@ const Dashboard = () => {
       >
         <div className="flex justify-between items-start mb-3">
           <h3 className="text-foreground font-semibold text-sm">{title}</h3>
-          <button className="w-7 h-7 rounded-full border border-border flex items-center justify-center hover:bg-secondary/50 transition-colors">
-            <ArrowUpRight className="w-3.5 h-3.5 text-muted-foreground" />
-          </button>
         </div>
         <div className="mb-3">
           {showValues ? (
@@ -175,19 +172,25 @@ const Dashboard = () => {
             <h2 className="text-[28px] font-bold tracking-tight text-foreground leading-tight">••••••</h2>
           )}
         </div>
-        <div className="flex items-center gap-2">
-          <span className={cn(
-            "text-xs font-medium px-2 py-1 rounded-full inline-flex items-center gap-0.5",
-            isPositive ? "bg-emerald-500/10 text-emerald-500" : "bg-red-500/10 text-red-500"
-          )}>
-            {isPositive ? (
-              <TrendingUp className="w-3 h-3" />
-            ) : (
-              <TrendingDown className="w-3 h-3" />
-            )} {Math.abs(change).toFixed(1)}%
-          </span>
-          <span className="text-xs text-muted-foreground">vs last month</span>
-        </div>
+        {change !== null && isPositive !== null ? (
+          <div className="flex items-center gap-2">
+            <span className={cn(
+              "text-xs font-medium px-2 py-1 rounded-full inline-flex items-center gap-0.5",
+              isPositive ? "bg-emerald-500/10 text-emerald-500" : "bg-red-500/10 text-red-500"
+            )}>
+              {isPositive ? (
+                <TrendingUp className="w-3 h-3" />
+              ) : (
+                <TrendingDown className="w-3 h-3" />
+              )} {Math.abs(change).toFixed(1)}%
+            </span>
+            <span className="text-xs text-muted-foreground">vs last month</span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">—</span>
+          </div>
+        )}
       </motion.div>
     );
   };
@@ -204,28 +207,14 @@ const Dashboard = () => {
         {/* Header com título e controles */}
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-bold text-lg text-foreground">Money flow</h3>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-4 mr-2">
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'hsl(var(--primary))' }} />
-                <span className="text-xs text-muted-foreground">Income</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'hsl(152 80% 55%)' }} />
-                <span className="text-xs text-muted-foreground">Expense</span>
-              </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1.5">
+              <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'hsl(var(--primary))' }} />
+              <span className="text-xs text-muted-foreground">Income</span>
             </div>
-            <div className="relative">
-              <select className="text-xs border border-border rounded-lg pl-3 pr-7 py-1.5 bg-secondary text-secondary-foreground focus:outline-none focus:border-primary cursor-pointer appearance-none">
-                <option>All accounts</option>
-              </select>
-              <ChevronDown className="w-3 h-3 text-muted-foreground absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-            <div className="relative">
-              <select className="text-xs border border-border rounded-lg pl-3 pr-7 py-1.5 bg-secondary text-secondary-foreground focus:outline-none focus:border-primary cursor-pointer appearance-none">
-                <option>This year</option>
-              </select>
-              <ChevronDown className="w-3 h-3 text-muted-foreground absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div className="flex items-center gap-1.5">
+              <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: 'hsl(152 80% 55%)' }} />
+              <span className="text-xs text-muted-foreground">Expense</span>
             </div>
           </div>
         </div>
@@ -296,9 +285,6 @@ const Dashboard = () => {
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-bold text-lg text-foreground">Budget</h3>
-          <button className="w-8 h-8 rounded-full border border-border flex items-center justify-center hover:bg-secondary/50 transition-colors">
-            <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
-          </button>
         </div>
         
         {/* Conteúdo */}
@@ -391,21 +377,13 @@ const Dashboard = () => {
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-bold text-lg text-foreground">Recent transactions</h3>
-          <div className="flex items-center gap-2">
-            <div className="relative">
-              <select className="text-xs border border-border rounded-lg pl-3 pr-7 py-1.5 bg-secondary text-secondary-foreground focus:outline-none focus:border-primary cursor-pointer appearance-none">
-                <option>All accounts</option>
-              </select>
-              <ChevronDown className="w-3 h-3 text-muted-foreground absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-            <button
-              onClick={() => navigate('/transactions')}
-              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-lg border border-border hover:bg-secondary/50 transition-colors h-[30px]"
-            >
-              See all
-              <ChevronRight className="w-3 h-3" />
-            </button>
-          </div>
+          <button
+            onClick={() => navigate('/transactions')}
+            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-lg border border-border hover:bg-secondary/50 transition-colors h-[30px]"
+          >
+            See all
+            <ChevronRight className="w-3 h-3" />
+          </button>
         </div>
 
         {/* Header da tabela */}
@@ -521,33 +499,15 @@ const Dashboard = () => {
 
   return (
     <div className="space-y-5 animate-in fade-in duration-500">
-      {/* Header - padronizado com botões uniformes */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <button className="h-10 w-10 rounded-full border border-border flex items-center justify-center hover:bg-secondary/50 transition-colors shrink-0">
-            <Calendar className="w-4 h-4 text-muted-foreground" />
-          </button>
-          <div className="relative">
-            <select className="h-10 text-sm border border-border rounded-full pl-4 pr-10 bg-secondary text-secondary-foreground focus:outline-none focus:border-primary cursor-pointer appearance-none">
-              <option>This month</option>
-            </select>
-            <ChevronDown className="w-4 h-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button className="h-10 px-4 rounded-full border border-border text-sm text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors inline-flex items-center gap-2 shrink-0">
-            <Settings2 className="w-4 h-4" />
-            <span>Manage widgets</span>
-          </button>
-          <Button
-            onClick={() => setShowAdd(true)}
-            className="h-10 px-5 gap-2 rounded-full bg-primary text-primary-foreground font-medium shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 inline-flex items-center shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add new widget</span>
-          </Button>
-        </div>
+      {/* Header */}
+      <div className="flex items-center justify-end">
+        <Button
+          onClick={() => setShowAdd(true)}
+          className="h-10 px-5 gap-2 rounded-full bg-primary text-primary-foreground font-medium shadow-sm hover:shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 inline-flex items-center shrink-0"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Nova Transação</span>
+        </Button>
       </div>
 
       {/* Cards Summary - 4 colunas */}
@@ -555,29 +515,29 @@ const Dashboard = () => {
         <SummaryCard
           title="Total balance"
           value={totalBalance}
-          change={totalBalanceChange || 12.1}
-          isPositive={totalBalanceChange >= 0}
+          change={totalBalanceChange}
+          isPositive={totalBalanceChange !== null ? totalBalanceChange >= 0 : null}
           delay={0}
         />
         <SummaryCard
           title="Income"
           value={income}
-          change={incomeChange || 6.3}
-          isPositive={incomeChange >= 0}
+          change={incomeChange}
+          isPositive={incomeChange !== null ? incomeChange >= 0 : null}
           delay={0.05}
         />
         <SummaryCard
           title="Expense"
           value={expense}
-          change={expenseChange || 2.4}
-          isPositive={expenseChange <= 0}
+          change={expenseChange}
+          isPositive={expenseChange !== null ? expenseChange <= 0 : null}
           delay={0.1}
         />
         <SummaryCard
           title="Total savings"
           value={totalSavings}
-          change={savingsChange || 12.1}
-          isPositive={true}
+          change={savingsChange}
+          isPositive={savingsChange !== null ? savingsChange >= 0 : null}
           delay={0.15}
         />
       </div>

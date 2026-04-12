@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Trash2, TrendingDown, Calculator, Zap, Snowflake } from 'lucide-react';
+import { Plus, Trash2, TrendingDown, Calculator, Zap, Snowflake, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useDebts } from '@/hooks/useDebts';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
@@ -60,15 +61,39 @@ export default function DebtsPage() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: '', balance: '', monthly_rate: '', minimum_payment: '', creditor: '', category: 'loan', color: '#EF4444' });
 
-  const totalDebt = debts.reduce((s, d) => s + Number(d.balance), 0);
-  const totalMinimum = debts.reduce((s, d) => s + Number(d.minimum_payment), 0);
+  // Filter states
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [searchTerm, setSearchTerm] = useState('');
 
-  const plan = useMemo(() => computePlan(debts, extra, method), [debts, extra, method]);
+  const CATEGORY_OPTIONS: Record<string, string> = {
+    all: 'Todas',
+    loan: 'Empréstimo',
+    credit_card: 'Cartão de Crédito',
+    financing: 'Financiamento',
+    overdraft: 'Cheque Especial',
+    other: 'Outro',
+  };
+
+  // Filtered debts
+  const filteredDebts = useMemo(() => {
+    return debts
+      .filter(d => categoryFilter === 'all' || d.category === categoryFilter)
+      .filter(d => {
+        const term = searchTerm.toLowerCase()
+        return d.name.toLowerCase().includes(term) ||
+               (d.creditor && d.creditor.toLowerCase().includes(term))
+      })
+  }, [debts, categoryFilter, searchTerm]);
+
+  const totalDebt = filteredDebts.reduce((s, d) => s + Number(d.balance), 0);
+  const totalMinimum = filteredDebts.reduce((s, d) => s + Number(d.minimum_payment), 0);
+
+  const plan = useMemo(() => computePlan(filteredDebts, extra, method), [filteredDebts, extra, method]);
   const months = plan.length;
   const totalInterest = plan[plan.length - 1]?.totalInterest ?? 0;
 
-  const planAvalanche = useMemo(() => computePlan(debts, extra, 'avalanche'), [debts, extra]);
-  const planSnowball = useMemo(() => computePlan(debts, extra, 'snowball'), [debts, extra]);
+  const planAvalanche = useMemo(() => computePlan(filteredDebts, extra, 'avalanche'), [filteredDebts, extra]);
+  const planSnowball = useMemo(() => computePlan(filteredDebts, extra, 'snowball'), [filteredDebts, extra]);
   const interestSaved = Math.abs(planSnowball.at(-1)?.totalInterest - planAvalanche.at(-1)?.totalInterest || 0) ?? 0;
 
   const handleAdd = async () => {
@@ -123,6 +148,31 @@ export default function DebtsPage() {
         </Dialog>
       </motion.div>
 
+      {/* Filters: Category + Search */}
+      {debts.length > 0 && (
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger className="bg-secondary border-0 rounded-xl sm:w-[220px]">
+              <SelectValue placeholder="Categoria" />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(CATEGORY_OPTIONS).map(([key, label]) => (
+                <SelectItem key={key} value={key}>{label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              placeholder="Buscar por nome ou credor..."
+              className="pl-9 bg-secondary border-0 rounded-xl"
+            />
+          </div>
+        </div>
+      )}
+
       {/* Summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
@@ -165,16 +215,22 @@ export default function DebtsPage() {
 
       {/* Debts list */}
       <div className="space-y-3">
-        {debts.length === 0 && (
+        {filteredDebts.length === 0 && debts.length === 0 && (
           <Card className="border-dashed"><CardContent className="p-8 text-center text-muted-foreground">
             <TrendingDown className="h-10 w-10 mx-auto mb-2 opacity-30" />
             <p>Nenhuma dívida cadastrada. Adicione sua primeira dívida para começar o plano de quitação.</p>
           </CardContent></Card>
         )}
-        {debts.map((d, i) => {
+        {filteredDebts.length === 0 && debts.length > 0 && (
+          <Card className="border-dashed"><CardContent className="p-8 text-center text-muted-foreground">
+            <p>Nenhuma dívida encontrada com os filtros selecionados.</p>
+            <Button variant="outline" onClick={() => { setCategoryFilter('all'); setSearchTerm(''); }} className="mt-3">Limpar filtros</Button>
+          </CardContent></Card>
+        )}
+        {filteredDebts.map((d, i) => {
           const methodOrder = method === 'snowball'
-            ? [...debts].sort((a, b) => Number(a.balance) - Number(b.balance))
-            : [...debts].sort((a, b) => Number(b.monthly_rate) - Number(a.monthly_rate));
+            ? [...filteredDebts].sort((a, b) => Number(a.balance) - Number(b.balance))
+            : [...filteredDebts].sort((a, b) => Number(b.monthly_rate) - Number(a.monthly_rate));
           const priority = methodOrder.findIndex(x => x.id === d.id) + 1;
           return (
             <motion.div key={d.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}>

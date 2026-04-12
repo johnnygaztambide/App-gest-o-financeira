@@ -21,6 +21,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useToast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { TagInput } from '@/components/TagInput';
+import { useSmartSuggestions } from '@/hooks/useSmartSuggestions.tsx';
 
 interface Props {
   open: boolean;
@@ -40,6 +41,7 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
   const { toast } = useToast();
   const isMobile = useIsMobile();
   const { user } = useAuth();
+  const { suggestRecurring } = useSmartSuggestions();
 
   const [txType, setTxType] = useState<TxType>('expense');
   const [description, setDescription] = useState('');
@@ -148,10 +150,10 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
 
       if (txType === 'transfer') {
         if (fromAccountId) {
-          await addTransaction.mutateAsync({ type: 'expense', description: `Transferência: ${description}`, amount: numAmount, date, category_id: categoryId || null, account_id: fromAccountId, card_id: null, paid: true, is_recurring: false, notes: notes || null, tags: tags.length ? tags : null });
+          await addTransaction.mutateAsync({ type: 'expense', description: `Transferência: ${description}`, amount: numAmount, date, category_id: categoryId || null, account_id: fromAccountId, card_id: null, paid: true, is_recurring: false, notes: notes || null, tags: tags.length ? tags : null, merchant: merchant || null });
         }
         if (toAccountId) {
-          await addTransaction.mutateAsync({ type: 'income', description: `Transferência: ${description}`, amount: numAmount, date, category_id: categoryId || null, account_id: toAccountId, card_id: null, paid: true, is_recurring: false, notes: notes || null, tags: tags.length ? tags : null });
+          await addTransaction.mutateAsync({ type: 'income', description: `Transferência: ${description}`, amount: numAmount, date, category_id: categoryId || null, account_id: toAccountId, card_id: null, paid: true, is_recurring: false, notes: notes || null, tags: tags.length ? tags : null, merchant: merchant || null });
         }
       } else if (isInstallment && paymentMethod === 'card') {
         const totalInstallments = parseInt(installments);
@@ -160,10 +162,10 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
         for (let i = 0; i < totalInstallments; i++) {
           const installDate = new Date(date);
           installDate.setMonth(installDate.getMonth() + i);
-          await addTransaction.mutateAsync({ type: txType, description, amount: installmentAmount, date: installDate.toISOString().split('T')[0], category_id: categoryId || null, account_id: null, card_id: selectedCardId || null, paid: i === 0, is_recurring: false, installment_group_id: groupId, current_installment: i + 1, total_installments: totalInstallments, notes: notes || null, tags: tags.length ? tags : null });
+          await addTransaction.mutateAsync({ type: txType, description, amount: installmentAmount, date: installDate.toISOString().split('T')[0], category_id: categoryId || null, account_id: null, card_id: selectedCardId || null, paid: i === 0, is_recurring: false, installment_group_id: groupId, current_installment: i + 1, total_installments: totalInstallments, notes: notes || null, tags: tags.length ? tags : null, merchant: merchant || null });
         }
       } else if (isRecurring) {
-        await addTransaction.mutateAsync({ type: txType, description, amount: numAmount, date, category_id: categoryId || null, account_id: paymentMethod === 'account' ? selectedAccountId || null : null, card_id: paymentMethod === 'card' ? selectedCardId || null : null, paid: paymentMethod === 'account', is_recurring: true, recurrence_type: recurrenceType, recurrence_end: recurrenceEnd || null, notes: notes || null, tags: tags.length ? tags : null });
+        await addTransaction.mutateAsync({ type: txType, description, amount: numAmount, date, category_id: categoryId || null, account_id: paymentMethod === 'account' ? selectedAccountId || null : null, card_id: paymentMethod === 'card' ? selectedCardId || null : null, paid: paymentMethod === 'account', is_recurring: true, recurrence_type: recurrenceType, recurrence_end: recurrenceEnd || null, notes: notes || null, tags: tags.length ? tags : null, merchant: merchant || null });
         const maxOccurrences = 12;
         for (let i = 1; i < maxOccurrences; i++) {
           const futureDate = new Date(date);
@@ -171,17 +173,17 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
           else if (recurrenceType === 'weekly') futureDate.setDate(futureDate.getDate() + (i * 7));
           else if (recurrenceType === 'yearly') futureDate.setFullYear(futureDate.getFullYear() + i);
           if (recurrenceEnd && futureDate > new Date(recurrenceEnd)) break;
-          await addTransaction.mutateAsync({ type: txType, description, amount: numAmount, date: futureDate.toISOString().split('T')[0], category_id: categoryId || null, account_id: paymentMethod === 'account' ? selectedAccountId || null : null, card_id: paymentMethod === 'card' ? selectedCardId || null : null, paid: false, is_recurring: true, recurrence_type: recurrenceType, recurrence_end: recurrenceEnd || null, notes: notes || null, tags: tags.length ? tags : null });
+          await addTransaction.mutateAsync({ type: txType, description, amount: numAmount, date: futureDate.toISOString().split('T')[0], category_id: categoryId || null, account_id: paymentMethod === 'account' ? selectedAccountId || null : null, card_id: paymentMethod === 'card' ? selectedCardId || null : null, paid: false, is_recurring: true, recurrence_type: recurrenceType, recurrence_end: recurrenceEnd || null, notes: notes || null, tags: tags.length ? tags : null, merchant: merchant || null });
         }
       } else if (isSplit) {
         const splitGroupId = crypto.randomUUID();
         for (const item of splitItems) {
           const itemAmount = parseFloat(item.amount);
           if (!itemAmount) continue;
-          await addTransaction.mutateAsync({ type: txType, description: item.description || description, amount: itemAmount, date, category_id: item.categoryId || categoryId || null, account_id: paymentMethod === 'account' ? selectedAccountId || null : null, card_id: paymentMethod === 'card' ? selectedCardId || null : null, paid: paymentMethod === 'account', is_recurring: false, notes: `Parte de: ${description}`, tags: tags.length ? tags : null, installment_group_id: splitGroupId });
+          await addTransaction.mutateAsync({ type: txType, description: item.description || description, amount: itemAmount, date, category_id: item.categoryId || categoryId || null, account_id: paymentMethod === 'account' ? selectedAccountId || null : null, card_id: paymentMethod === 'card' ? selectedCardId || null : null, paid: paymentMethod === 'account', is_recurring: false, notes: `Parte de: ${description}`, tags: tags.length ? tags : null, installment_group_id: splitGroupId, merchant: merchant || null });
         }
       } else {
-        const txData = await addTransaction.mutateAsync({ type: txType, description, amount: numAmount, date, category_id: categoryId || null, account_id: paymentMethod === 'account' ? selectedAccountId || null : null, card_id: paymentMethod === 'card' ? selectedCardId || null : null, paid: paymentMethod === 'account', is_recurring: false, notes: notes || null, tags: tags.length ? tags : null });
+        const txData = await addTransaction.mutateAsync({ type: txType, description, amount: numAmount, date, category_id: categoryId || null, account_id: paymentMethod === 'account' ? selectedAccountId || null : null, card_id: paymentMethod === 'card' ? selectedCardId || null : null, paid: paymentMethod === 'account', is_recurring: false, notes: notes || null, tags: tags.length ? tags : null, merchant: merchant || null });
 
         // Upload receipt if provided
         if (receiptFile && user && txData) {
@@ -219,6 +221,12 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
       }
 
       toast({ title: 'Lançamento adicionado!' });
+
+      // Smart suggestion: se transação é recorrente, sugerir automação
+      if (isRecurring) {
+        suggestRecurring();
+      }
+
       resetForm();
       onOpenChange(false);
     } catch (e: any) {

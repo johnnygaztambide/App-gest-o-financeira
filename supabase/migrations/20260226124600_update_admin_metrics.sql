@@ -47,7 +47,7 @@ BEGIN
         'total_categories', (SELECT count(*) FROM categories),
         'total_events', (SELECT count(*) FROM events),
         'total_debts', (SELECT count(*) FROM debts),
-        'total_habits', (SELECT count(*) FROM habits),
+        'total_habits', (SELECT count(*) FROM habit_goals),
         'total_subscriptions', (SELECT count(*) FROM subscriptions),
         'transactions_this_month', (SELECT count(*) FROM transactions WHERE date >= date_trunc('month', now())),
         'active_users_30d', active_users_30d,

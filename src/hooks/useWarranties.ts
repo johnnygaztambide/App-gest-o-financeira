@@ -28,9 +28,6 @@ export function getWarrantyStatus(expiry_date: string): WarrantyStatus {
   return 'valid';
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
-
 export function useWarranties() {
   const { session } = useAuth();
   const qc = useQueryClient();
@@ -40,7 +37,7 @@ export function useWarranties() {
     queryKey: ['warranties', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await db.from('warranties').select('*').eq('user_id', userId!).order('expiry_date', { ascending: true });
+      const { data, error } = await supabase.from('warranties').select('*').eq('user_id', userId!).order('expiry_date', { ascending: true });
       if (error) throw error;
       return data as Warranty[];
     },
@@ -48,7 +45,7 @@ export function useWarranties() {
 
   const addWarranty = useMutation({
     mutationFn: async (payload: Omit<Warranty, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => {
-      const { data, error } = await db.from('warranties').insert({ ...payload, user_id: userId! }).select().single();
+      const { data, error } = await supabase.from('warranties').insert({ ...payload, user_id: userId! }).select().single();
       if (error) throw error;
       return data;
     },
@@ -57,7 +54,7 @@ export function useWarranties() {
 
   const updateWarranty = useMutation({
     mutationFn: async ({ id, ...payload }: Partial<Warranty> & { id: string }) => {
-      const { data, error } = await db.from('warranties').update(payload).eq('id', id).select().single();
+      const { data, error } = await supabase.from('warranties').update(payload).eq('id', id).select().single();
       if (error) throw error;
       return data;
     },
@@ -66,7 +63,7 @@ export function useWarranties() {
 
   const deleteWarranty = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await db.from('warranties').delete().eq('id', id);
+      const { error } = await supabase.from('warranties').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['warranties'] }),

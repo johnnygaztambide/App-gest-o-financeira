@@ -1,11 +1,11 @@
 import {
   House, Wallet, Target, ChartBar, Receipt, CreditCard, ChartPieSlice, CalendarBlank,
-  SquaresFour, Users, FileText, User, Monitor, Layout, Lightning, Tag, Sparkle, ShieldCheck, CheckSquareOffset, Stack,
+  SquaresFour, Users, FileText, User, Monitor, Layout, Tag, ShieldCheck,
   List, MagnifyingGlass, CaretLeft, CaretRight, SignOut, Gear
 } from '@phosphor-icons/react';
 import {
   LogOut, HelpCircle, ArrowLeft, ArrowDownUp, CheckCircle2, Calculator, Settings,
-  ChevronsLeft, ChevronsRight, Search
+  ChevronsLeft, ChevronsRight, Search, TrendingUp
 } from 'lucide-react';
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -51,6 +51,7 @@ const appSections: { label: string; items: NavItem[] }[] = [
       { title: "Transações", url: "/transactions", icon: Receipt },
       { title: "Contas", url: "/accounts", icon: Wallet },
       { title: "Cartões", url: "/cards", icon: CreditCard },
+      { title: "Investimentos", url: "/investments", icon: TrendingUp },
       { title: "Estatísticas", url: "/stats", icon: ChartBar },
       { title: "Orçamentos", url: "/budgets", icon: ChartPieSlice },
       { title: "Metas", url: "/goals", icon: Target },
@@ -78,19 +79,13 @@ const settingsSections = [
       { title: "My Profile", url: "/settings/profile", icon: User },
       { title: "General", url: "/settings/general", icon: Monitor },
       { title: "Preferences", url: "/settings/preferences", icon: Layout },
-      { title: "Applications", url: "/settings/applications", icon: Lightning },
     ],
   },
   {
     label: "Workspace",
     items: [
       { title: "Categories", url: "/settings/categories", icon: Tag },
-      { title: "Members", url: "/settings/members", icon: Users },
-      { title: "Upgrade", url: "/settings/upgrade", icon: Sparkle },
       { title: "Security", url: "/settings/security", icon: ShieldCheck },
-      { title: "Templates", url: "/settings/templates", icon: CheckSquareOffset },
-      { title: "Billing", url: "/settings/billing", icon: CreditCard },
-      { title: "Roadmaps", url: "/settings/roadmaps", icon: Stack },
     ],
   },
 ];

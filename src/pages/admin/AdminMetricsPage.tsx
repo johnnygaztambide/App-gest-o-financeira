@@ -1,12 +1,15 @@
 import React from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useAdminStats } from '@/hooks/useAdminStats';
+import { EmptyState } from '@/components/EmptyState';
 import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import {
   Activity, Wallet, Target, PiggyBank, CreditCard,
   Tag, CalendarDays, TrendingDown, Trophy, RefreshCcw, Loader2,
-  LayoutGrid,
+  LayoutGrid, AlertTriangle,
 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { motion } from 'framer-motion';
 
@@ -53,11 +56,35 @@ const metricsList = [
 ];
 
 export default function AdminMetricsPage() {
-  const { data, isLoading } = useAdminStats();
+  const { data, isLoading, isError, refetch } = useAdminStats();
+  const queryClient = useQueryClient();
+
+  const isEmpty = data && 
+    metricsList.every(m => (data as any)[m.key] === 0);
+
+  const handleRetry = () => {
+    queryClient.invalidateQueries({ queryKey: ['admin-platform-metrics'] });
+    refetch();
+  };
 
   return (
     <AdminLayout>
       <div className="space-y-8">
+        {isError ? (
+          <div className="flex flex-col items-center justify-center min-h-[400px] gap-4 text-center">
+            <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center text-destructive">
+              <AlertTriangle className="h-8 w-8" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-lg font-semibold">Erro ao carregar métricas</h3>
+              <p className="text-sm text-muted-foreground max-w-xs">Não foi possível carregar as métricas da plataforma. Tente novamente.</p>
+            </div>
+            <Button onClick={handleRetry} variant="outline" className="gap-2">
+              <Activity className="w-4 h-4" /> Tentar novamente
+            </Button>
+          </div>
+        ) : (
+        <>
         <div className="flex flex-col gap-1">
           <h2 className="text-3xl font-bold tracking-tight">Métricas da Plataforma</h2>
           <p className="text-muted-foreground">Distribuição total de registros por funcionalidade em todo o sistema.</p>
@@ -67,6 +94,12 @@ export default function AdminMetricsPage() {
           <div className="flex items-center justify-center min-h-[400px]">
             <Loader2 className="h-10 w-10 animate-spin text-primary/50" />
           </div>
+        ) : isEmpty ? (
+          <EmptyState
+            icon={Activity}
+            title="Nenhuma métrica disponível"
+            description="A plataforma ainda não possui dados para exibir."
+          />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {metricsList.map((m, idx) => (
@@ -80,6 +113,8 @@ export default function AdminMetricsPage() {
               />
             ))}
           </div>
+        )}
+        </>
         )}
       </div>
     </AdminLayout>

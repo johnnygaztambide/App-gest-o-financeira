@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { useAdminUsers, usePromoteUser } from '@/hooks/useAdminUsers';
+import { EmptyState } from '@/components/EmptyState';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -11,21 +12,53 @@ import {
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Loader2, Search, MoreHorizontal, ShieldCheck, ShieldOff, Activity } from 'lucide-react';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination';
+import { Loader2, Search, MoreHorizontal, ShieldCheck, ShieldOff, Activity, Users, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { useNavigate } from 'react-router-dom';
 
 import { motion } from 'framer-motion';
 
+const ITEMS_PER_PAGE = 20;
+
 export default function AdminUsersPage() {
-  const { data: users, isLoading } = useAdminUsers();
+  const { data: users, isLoading, isError, refetch } = useAdminUsers();
   const promote = usePromoteUser();
   const [search, setSearch] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const navigate = useNavigate();
 
   const filtered = (users || []).filter(u =>
     (u.email || '').toLowerCase().includes(search.toLowerCase()) ||
     (u.full_name || '').toLowerCase().includes(search.toLowerCase())
   );
+
+  const isEmpty = filtered.length === 0 && users.length === 0;
+  const isNoSearchResults = filtered.length === 0 && users.length > 0 && search;
+
+  // Paginação
+  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  const paginatedUsers = useMemo(
+    () => filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE),
+    [filtered, currentPage]
+  );
+
+  // Resetar para página 1 quando search mudar
+  const handleSearchChange = (value: string) => {
+    setSearch(value);
+    setCurrentPage(1);
+  };
+
+  const handleRetry = () => refetch();
 
   return (
     <AdminLayout>
@@ -34,6 +67,21 @@ export default function AdminUsersPage() {
         animate={{ opacity: 1, y: 0 }}
         className="space-y-6"
       >
+        {isError ? (
+          <div className="flex flex-col items-center justify-center min-h-[400px] gap-4 text-center">
+            <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center text-destructive">
+              <AlertTriangle className="h-8 w-8" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-lg font-semibold">Erro ao carregar usuários</h3>
+              <p className="text-sm text-muted-foreground max-w-xs">Não foi possível carregar a lista de usuários. Tente novamente.</p>
+            </div>
+            <Button onClick={handleRetry} variant="outline" className="gap-2">
+              <Activity className="w-4 h-4" /> Tentar novamente
+            </Button>
+          </div>
+        ) : (
+        <>
         <div className="flex flex-col gap-1">
           <h2 className="text-3xl font-bold tracking-tight text-foreground text-foreground">Gestão de Usuários</h2>
           <p className="text-muted-foreground text-sm">Gerencie permissões e visualize a atividade dos usuários da plataforma.</p>
@@ -48,13 +96,18 @@ export default function AdminUsersPage() {
                   placeholder="Buscar por nome ou email..."
                   className="pl-9 bg-background/50 border-border/50 focus:border-primary/50 transition-all rounded-xl"
                   value={search}
-                  onChange={e => setSearch(e.target.value)}
+                  onChange={e => handleSearchChange(e.target.value)}
                 />
               </div>
               <div className="flex items-center gap-2">
                 <Badge variant="secondary" className="bg-primary/5 text-primary border-primary/10 px-3 py-1 rounded-full font-medium">
                   {filtered.length} usuários
                 </Badge>
+                {totalPages > 1 && (
+                  <Badge variant="outline" className="bg-background/50 text-muted-foreground border-border/50 px-3 py-1 rounded-full text-xs font-medium">
+                    Página {currentPage} de {totalPages}
+                  </Badge>
+                )}
               </div>
             </div>
           </CardHeader>
@@ -62,6 +115,16 @@ export default function AdminUsersPage() {
             {isLoading ? (
               <div className="flex items-center justify-center h-40">
                 <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              </div>
+            ) : isEmpty ? (
+              <div className="p-6">
+                <EmptyState
+                  icon={Users}
+                  title="Nenhum usuário na plataforma"
+                  description="Usuários cadastrados aparecerão aqui."
+                  actionLabel="Ir para cadastro"
+                  onAction={() => navigate('/auth')}
+                />
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -78,7 +141,7 @@ export default function AdminUsersPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filtered.map(u => (
+                    {paginatedUsers.map(u => (
                       <TableRow key={u.user_id}>
                         <TableCell>
                           <div>
@@ -151,10 +214,10 @@ export default function AdminUsersPage() {
                         </TableCell>
                       </TableRow>
                     ))}
-                    {filtered.length === 0 && (
+                    {isNoSearchResults && (
                       <TableRow>
                         <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
-                          Nenhum usuário encontrado
+                          Nenhum usuário encontrado para "{search}"
                         </TableCell>
                       </TableRow>
                     )}
@@ -164,6 +227,74 @@ export default function AdminUsersPage() {
             )}
           </CardContent>
         </Card>
+
+        {/* Paginação */}
+        {totalPages > 1 && (
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  href="#"
+                  onClick={(e) => { e.preventDefault(); setCurrentPage(p => Math.max(1, p - 1)); }}
+                  className={currentPage === 1 ? 'pointer-events-none opacity-50' : ''}
+                />
+              </PaginationItem>
+
+              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                let pageNum: number;
+                if (totalPages <= 5) {
+                  pageNum = i + 1;
+                } else if (currentPage <= 3) {
+                  pageNum = i + 1;
+                } else if (currentPage >= totalPages - 2) {
+                  pageNum = totalPages - 4 + i;
+                } else {
+                  pageNum = currentPage - 2 + i;
+                }
+
+                return (
+                  <PaginationItem key={pageNum}>
+                    <PaginationLink
+                      href="#"
+                      isActive={pageNum === currentPage}
+                      onClick={(e) => { e.preventDefault(); setCurrentPage(pageNum); }}
+                    >
+                      {pageNum}
+                    </PaginationLink>
+                  </PaginationItem>
+                );
+              })}
+
+              {totalPages > 5 && currentPage < totalPages - 2 && (
+                <PaginationItem>
+                  <PaginationEllipsis />
+                </PaginationItem>
+              )}
+
+              {totalPages > 5 && (
+                <PaginationItem>
+                  <PaginationLink
+                    href="#"
+                    isActive={totalPages === currentPage}
+                    onClick={(e) => { e.preventDefault(); setCurrentPage(totalPages); }}
+                  >
+                    {totalPages}
+                  </PaginationLink>
+                </PaginationItem>
+              )}
+
+              <PaginationItem>
+                <PaginationNext
+                  href="#"
+                  onClick={(e) => { e.preventDefault(); setCurrentPage(p => Math.min(totalPages, p + 1)); }}
+                  className={currentPage === totalPages ? 'pointer-events-none opacity-50' : ''}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        )}
+        </>
+        )}
       </motion.div>
     </AdminLayout>
   );

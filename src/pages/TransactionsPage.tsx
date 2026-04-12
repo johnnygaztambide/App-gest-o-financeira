@@ -520,7 +520,7 @@ const TransactionsPage = () => {
           </div>
           <div className="flex items-center gap-3">
             <Button variant="outline" size="sm" className="rounded-full gap-2 h-10 px-4 font-medium border-border/50 hover:border-border transition-all" onClick={() => setShowImport(true)}>
-              <Upload className="w-4 h-4" /> Export CSV
+              <Upload className="w-4 h-4" /> Importar CSV
             </Button>
             <Button size="sm" className="rounded-full gap-2 h-10 px-4 bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm font-medium" onClick={() => setAddSheetOpen(true)}>
               <Plus className="w-4 h-4" /> Add new
@@ -536,26 +536,21 @@ const TransactionsPage = () => {
           className="flex items-center gap-2 mb-4 flex-wrap"
         >
           {/* Type filter pills */}
-          <FilterPill 
-            label="Income" 
+          <FilterPill
+            label="Income"
             icon={<ArrowUpRight className="w-3.5 h-3.5 text-emerald-500" />}
             active={filterType === 'income'}
             onClick={() => setFilterType(filterType === 'income' ? 'all' : 'income')}
             onRemove={() => setFilterType('all')}
             variant="primary"
           />
-          <FilterPill 
-            label="Amount" 
+          <FilterPill
+            label="Amount"
             expanded={activeFilterPopovers.has('amount')}
             onClick={() => toggleFilterPopover('amount')}
           />
-          <FilterPill 
-            label="Currency" 
-            expanded={activeFilterPopovers.has('currency')}
-            onClick={() => toggleFilterPopover('currency')}
-          />
-          <FilterPill 
-            label="Method" 
+          <FilterPill
+            label="Method"
             expanded={activeFilterPopovers.has('method')}
             onClick={() => toggleFilterPopover('method')}
           />
@@ -1016,7 +1011,7 @@ const TransactionsPage = () => {
       <div className="flex items-center justify-between">
         <h1 className="font-display text-2xl font-bold">Transações</h1>
         <div className="flex gap-2">
-          <Button onClick={() => setShowImport(true)} variant="outline" size="sm" className="rounded-xl gap-2">
+          <Button onClick={() => setShowImport(true)} variant="outline" size="sm" className="rounded-xl gap-2" title="Importar CSV">
             <Upload className="w-4 h-4" /> CSV
           </Button>
           <Button onClick={() => setAddSheetOpen(true)} size="sm" className="rounded-xl gap-2 bg-primary text-primary-foreground">

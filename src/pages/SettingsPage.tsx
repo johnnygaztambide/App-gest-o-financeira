@@ -4,13 +4,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCategories } from '@/hooks/useCategories';
 import { useTheme } from 'next-themes';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  User, Camera, Loader2, LogOut, Tag, Trash2, Plus, Calculator, 
-  Sun, Moon, Monitor, ChevronRight, KeyRound, UserX, Eye, 
-  EyeOff, ExternalLink, Minimize2, Download, Upload, 
-  Bell, Settings as SettingsIcon, Users, CreditCard, 
-  Layers, Shield, Layout, Globe, Smartphone, Laptop, Mail,
-  ListTodo, Sparkles, Zap, ChevronDown, Check
+import {
+  User, Camera, Tag, Trash2, Plus, ChevronRight, KeyRound,
+  Smartphone, Laptop, Mail, ChevronDown
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,7 +25,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 
-type SettingsTab = 'profile' | 'general' | 'preferences' | 'categories' | 'applications' | 'members' | 'upgrade' | 'security' | 'templates' | 'billing' | 'roadmaps';
+type SettingsTab = 'profile' | 'general' | 'preferences' | 'categories' | 'security';
 
 const SettingsPage = () => {
   const { profile, isLoading, updateProfile, uploadAvatar } = useProfile();
@@ -413,17 +409,6 @@ const SettingsPage = () => {
               </motion.div>
             )}
             
-            {/* Future/Mockup Tabs */}
-            {!['general', 'profile', 'categories', 'security', 'preferences'].includes(activeTab) && (
-              <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-20 text-center">
-                <div className="w-16 h-16 rounded-3xl bg-secondary flex items-center justify-center mb-4">
-                  <Sparkles className="w-8 h-8 text-primary/50" />
-                </div>
-                <h3 className="font-bold text-lg capitalize">{activeTab}</h3>
-                <p className="text-sm text-muted-foreground mt-1 max-w-sm">Esta funcionalidade faz parte do nosso roadmap futuro. Em breve!</p>
-                <Button className="mt-6 h-10 rounded-xl px-8" variant="outline" onClick={() => navigate('/settings/general')}>Voltar para Geral</Button>
-              </motion.div>
-            )}
           </AnimatePresence>
         </div>
       </main>

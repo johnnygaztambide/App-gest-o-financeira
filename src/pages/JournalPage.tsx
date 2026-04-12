@@ -64,7 +64,11 @@ export default function JournalPage() {
   const [showEditor, setShowEditor] = useState(false);
   const [editing, setEditing] = useState<JournalEntry | null>(null);
   const [filterMood, setFilterMood] = useState<string>('all');
+  const [filterTag, setFilterTag] = useState<string>('all');
   const [form, setForm] = useState({ title: '', content: '', mood: 'neutral' as JournalEntry['mood'], tags: '', date: new Date().toISOString().split('T')[0] });
+
+  // Extract unique tags
+  const allTags = Array.from(new Set(entries.flatMap(e => e.tags || [])));
 
   const openCreate = () => {
     setEditing(null);
@@ -93,7 +97,9 @@ export default function JournalPage() {
     } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
   };
 
-  const filtered = filterMood === 'all' ? entries : entries.filter(e => e.mood === filterMood);
+  const filtered = entries
+    .filter(e => filterMood === 'all' || e.mood === filterMood)
+    .filter(e => filterTag === 'all' || (e.tags || []).includes(filterTag));
 
   if (isLoading) return <div className="space-y-4">{[1, 2, 3].map(i => <Skeleton key={i} className="h-36 rounded-2xl" />)}</div>;
 
@@ -118,6 +124,35 @@ export default function JournalPage() {
           );
         })}
       </div>
+
+      {/* Tag filters */}
+      {allTags.length > 0 && (
+        <div className="flex flex-wrap gap-2 mt-3">
+          <button
+            onClick={() => setFilterTag('all')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
+              filterTag === 'all'
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+            }`}
+          >
+            Todas
+          </button>
+          {allTags.map(tag => (
+            <button
+              key={tag}
+              onClick={() => setFilterTag(tag)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
+                filterTag === tag
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+              }`}
+            >
+              {tag}
+            </button>
+          ))}
+        </div>
+      )}
 
       {filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-center">

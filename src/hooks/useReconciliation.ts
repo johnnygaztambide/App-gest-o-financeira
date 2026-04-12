@@ -37,9 +37,6 @@ export interface FamilyMember {
   created_at: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
-
 export function useReconciliation() {
   const { session } = useAuth();
   const qc = useQueryClient();
@@ -49,7 +46,7 @@ export function useReconciliation() {
     queryKey: ['reconciliation_sessions', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await db.from('reconciliation_sessions').select('*').eq('user_id', userId!).order('created_at', { ascending: false });
+      const { data, error } = await supabase.from('reconciliation_sessions').select('*').eq('user_id', userId!).order('created_at', { ascending: false });
       if (error) throw error;
       return data as ReconciliationSession[];
     },
@@ -57,22 +54,14 @@ export function useReconciliation() {
 
   const saveSession = useMutation({
     mutationFn: async (payload: Omit<ReconciliationSession, 'id' | 'user_id' | 'created_at'>) => {
-      const { data, error } = await db.from('reconciliation_sessions').insert({ ...payload, user_id: userId! }).select().single();
+      const { data, error } = await supabase.from('reconciliation_sessions').insert({ ...payload, user_id: userId! }).select().single();
       if (error) throw error;
       return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['reconciliation_sessions'] }),
   });
 
-  const markReconciled = useMutation({
-    mutationFn: async ({ transactionId, reconciled }: { transactionId: string; reconciled: boolean }) => {
-      const { error } = await supabase.from('transactions').update({ reconciled } as any).eq('id', transactionId);
-      if (error) throw error;
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['transactions'] }),
-  });
-
-  return { sessions, isLoading, saveSession, markReconciled };
+  return { sessions, isLoading, saveSession };
 }
 
 export function useFamilyGroups() {
@@ -84,11 +73,11 @@ export function useFamilyGroups() {
     queryKey: ['family_group', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data: owned } = await db.from('family_groups').select('*, family_members(*)').eq('owner_id', userId!).maybeSingle();
+      const { data: owned } = await supabase.from('family_groups').select('*, family_members(*)').eq('owner_id', userId!).maybeSingle();
       if (owned) return owned as FamilyGroup;
-      const { data: membership } = await db.from('family_members').select('group_id').eq('user_id', userId!).eq('status', 'accepted').maybeSingle();
+      const { data: membership } = await supabase.from('family_members').select('group_id').eq('user_id', userId!).eq('status', 'accepted').maybeSingle();
       if (membership) {
-        const { data: memberGroup } = await db.from('family_groups').select('*, family_members(*)').eq('id', membership.group_id).maybeSingle();
+        const { data: memberGroup } = await supabase.from('family_groups').select('*, family_members(*)').eq('id', membership.group_id).maybeSingle();
         return memberGroup as FamilyGroup;
       }
       return null;
@@ -97,7 +86,7 @@ export function useFamilyGroups() {
 
   const createGroup = useMutation({
     mutationFn: async (name: string) => {
-      const { data, error } = await db.from('family_groups').insert({ name, owner_id: userId! }).select().single();
+      const { data, error } = await supabase.from('family_groups').insert({ name, owner_id: userId! }).select().single();
       if (error) throw error;
       return data;
     },
@@ -106,7 +95,7 @@ export function useFamilyGroups() {
 
   const inviteMember = useMutation({
     mutationFn: async ({ groupId, email, role }: { groupId: string; email: string; role: string }) => {
-      const { data, error } = await db.from('family_members').insert({
+      const { data, error } = await supabase.from('family_members').insert({
         group_id: groupId, user_id: userId!, email, role, status: 'pending',
       }).select().single();
       if (error) throw error;
@@ -117,7 +106,7 @@ export function useFamilyGroups() {
 
   const updateMember = useMutation({
     mutationFn: async ({ id, ...payload }: { id: string; share_transactions?: boolean; share_accounts?: boolean; role?: string }) => {
-      const { error } = await db.from('family_members').update(payload).eq('id', id);
+      const { error } = await supabase.from('family_members').update(payload).eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['family_group'] }),
@@ -125,7 +114,7 @@ export function useFamilyGroups() {
 
   const removeMember = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await db.from('family_members').delete().eq('id', id);
+      const { error } = await supabase.from('family_members').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['family_group'] }),

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Trash2, CreditCard, Edit2, ToggleLeft, ToggleRight, Calendar, DollarSign } from 'lucide-react';
+import { Plus, Trash2, CreditCard, Edit2, ToggleLeft, ToggleRight, Calendar, DollarSign, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { useCategories } from '@/hooks/useCategories';
 import { useToast } from '@/hooks/use-toast';
@@ -30,8 +31,23 @@ export default function SubscriptionsPage() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: '', amount: '', frequency: 'monthly', next_billing_date: '', category_id: '', color: '#00FF7F', icon: 'credit-card', notes: '' });
 
-  const activeSubscriptions = subscriptions.filter(s => s.active);
-  const inactiveSubscriptions = subscriptions.filter(s => !s.active);
+  // Filter states
+  const [frequencyFilter, setFrequencyFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Filtered subscriptions
+  const filteredSubscriptions = subscriptions.filter(s => {
+    const matchFreq = frequencyFilter === 'all' || s.frequency === frequencyFilter;
+    const matchStatus = statusFilter === 'all' ||
+      (statusFilter === 'active' && s.active) ||
+      (statusFilter === 'inactive' && !s.active);
+    const matchSearch = s.name.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchFreq && matchStatus && matchSearch;
+  });
+
+  const activeSubscriptions = filteredSubscriptions.filter(s => s.active);
+  const inactiveSubscriptions = filteredSubscriptions.filter(s => !s.active);
 
   const totalMonthly = activeSubscriptions.reduce((s, sub) => {
     const freq = FREQ_LABELS[sub.frequency] ?? FREQ_LABELS.monthly;
@@ -107,6 +123,52 @@ export default function SubscriptionsPage() {
         </Card>
       </div>
 
+      {/* Filtros */}
+      {subscriptions.length > 0 && (
+        <div className="flex flex-wrap gap-3 mb-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar assinatura..."
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              className="max-w-xs pl-9"
+            />
+          </div>
+          <Select value={frequencyFilter} onValueChange={setFrequencyFilter}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Frequência" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas Frequências</SelectItem>
+              <SelectItem value="monthly">Mensal</SelectItem>
+              <SelectItem value="weekly">Semanal</SelectItem>
+              <SelectItem value="quarterly">Trimestral</SelectItem>
+              <SelectItem value="yearly">Anual</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-[160px]">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              <SelectItem value="active">Ativas</SelectItem>
+              <SelectItem value="inactive">Canceladas</SelectItem>
+            </SelectContent>
+          </Select>
+          {(frequencyFilter !== 'all' || statusFilter !== 'all' || searchTerm) && (
+            <Button variant="ghost" size="sm" onClick={() => {
+              setFrequencyFilter('all');
+              setStatusFilter('all');
+              setSearchTerm('');
+            }}>
+              Limpar filtros
+            </Button>
+          )}
+        </div>
+      )}
+
       {/* Upcoming billings */}
       {upcomingBillings.length > 0 && (
         <Card>
@@ -136,11 +198,19 @@ export default function SubscriptionsPage() {
       {/* Subscriptions list */}
       <div className="space-y-2">
         <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">Ativas ({activeSubscriptions.length})</p>
-        {activeSubscriptions.length === 0 && (
+        {activeSubscriptions.length === 0 && subscriptions.length === 0 && (
           <Card className="border-dashed"><CardContent className="p-8 text-center text-muted-foreground">
             <CreditCard className="h-10 w-10 mx-auto mb-2 opacity-30" />
             <p className="text-sm">Nenhuma assinatura ativa. Adicione seus serviços para ter controle total.</p>
           </CardContent></Card>
+        )}
+        {activeSubscriptions.length === 0 && subscriptions.length > 0 && (
+          <div className="text-center py-8 text-muted-foreground">
+            <p>Nenhuma assinatura encontrada com os filtros selecionados.</p>
+            <Button variant="link" onClick={() => { setFrequencyFilter('all'); setStatusFilter('all'); setSearchTerm(''); }}>
+              Limpar filtros
+            </Button>
+          </div>
         )}
         {activeSubscriptions.map((s, i) => {
           const freq = FREQ_LABELS[s.frequency] ?? FREQ_LABELS.monthly;

@@ -4,7 +4,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { useWatchlists } from '@/hooks/useWatchlists';
 import { useFinance } from '@/contexts/FinanceContext';
 import { motion } from 'framer-motion';
-import { Eye, Plus, Trash2, TrendingUp, TrendingDown } from 'lucide-react';
+import { Eye, Plus, Trash2, TrendingUp, TrendingDown, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +24,7 @@ const WatchlistsPage = () => {
   const { transactions, allTransactions } = useTransactions(currentMonth);
   const { categories } = useCategories();
   const { profile } = useProfile();
-  const { watchlists, addWatchlist, deleteWatchlist } = useWatchlists();
+  const { watchlists, isLoading, addWatchlist, deleteWatchlist } = useWatchlists();
   const { toast } = useToast();
   const showValues = !(profile?.hide_values);
 
@@ -80,6 +80,16 @@ const WatchlistsPage = () => {
       .reduce((s: number, t: any) => s + Number(t.amount), 0);
 
   const availableCategories = categories.filter(c => c.type === 'expense' && !watchlists.some(w => w.category_id === c.id));
+
+  if (isLoading) {
+    return (
+      <div className="p-6 max-w-5xl mx-auto pb-24">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <Loader2 className="w-10 h-10 animate-spin text-primary/50" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 max-w-5xl mx-auto pb-24">

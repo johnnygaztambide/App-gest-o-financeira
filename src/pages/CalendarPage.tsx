@@ -2,8 +2,9 @@ import { useState, useMemo } from 'react';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useFinance } from '@/contexts/FinanceContext';
 import { useProfile } from '@/hooks/useProfile';
-import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { motion } from 'framer-motion';
 
 const formatCurrency = (v: number) =>
@@ -15,11 +16,62 @@ type StatusFilter = 'all' | 'paid' | 'pending';
 
 const CalendarPage = () => {
   const { currentMonth, setCurrentMonth } = useFinance();
-  const { transactions } = useTransactions(currentMonth);
-  const { profile } = useProfile();
+  const { transactions, isLoading: transactionsLoading } = useTransactions(currentMonth);
+  const { profile, isLoading: profileLoading } = useProfile();
   const showValues = !(profile?.hide_values);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+
+  const isLoading = transactionsLoading || profileLoading;
+
+  if (isLoading) {
+    return (
+      <div className="p-6 lg:p-8 max-w-[1200px] mx-auto">
+        <div className="space-y-6">
+          {/* Header skeleton */}
+          <div className="flex items-center justify-between">
+            <div className="space-y-2">
+              <Skeleton className="h-8 w-48" />
+              <Skeleton className="h-4 w-32" />
+            </div>
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-9 w-9 rounded-xl" />
+              <Skeleton className="h-10 w-40 rounded-xl" />
+              <Skeleton className="h-9 w-9 rounded-xl" />
+            </div>
+          </div>
+
+          {/* Filter pills skeleton */}
+          <div className="flex gap-2">
+            <Skeleton className="h-7 w-16 rounded-xl" />
+            <Skeleton className="h-7 w-14 rounded-xl" />
+            <Skeleton className="h-7 w-20 rounded-xl" />
+          </div>
+
+          {/* Summary cards skeleton */}
+          <div className="grid grid-cols-4 gap-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-24 rounded-2xl" />
+            ))}
+          </div>
+
+          {/* Calendar grid skeleton */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 bg-card rounded-2xl p-5 border border-border">
+              <Skeleton className="h-6 w-full mb-2" />
+              <div className="grid grid-cols-7 gap-1">
+                {Array.from({ length: 35 }).map((_, i) => (
+                  <Skeleton key={i} className="aspect-square rounded-xl" />
+                ))}
+              </div>
+            </div>
+            {/* Day detail panel skeleton */}
+            <Skeleton className="h-[400px] rounded-2xl" />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const year = currentMonth.getFullYear();
   const month = currentMonth.getMonth();

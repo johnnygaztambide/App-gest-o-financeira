@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Trash2, Bell, BellOff, Zap, TrendingDown, DollarSign, Target } from 'lucide-react';
+import { Plus, Trash2, Bell, BellOff, Zap, TrendingDown, DollarSign, Target, Search, Filter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useSmartAlerts } from '@/hooks/useSmartAlerts';
 import { useCategories } from '@/hooks/useCategories';
 import { useAccounts } from '@/hooks/useAccounts';
@@ -32,6 +33,18 @@ export default function AlertsPage() {
   const [open, setOpen] = useState(false);
   const [selectedType, setSelectedType] = useState('budget_threshold');
   const [form, setForm] = useState({ name: '', threshold: '', category_id: '', account_id: '' });
+
+  // Filter states
+  const [filterType, setFilterType] = useState<string>('all');
+  const [filterStatus, setFilterStatus] = useState<string>('all');
+
+  // Filtered alerts
+  const filteredAlerts = alerts.filter(a => {
+    if (filterType !== 'all' && a.type !== filterType) return false;
+    if (filterStatus === 'enabled' && !a.enabled) return false;
+    if (filterStatus === 'disabled' && a.enabled) return false;
+    return true;
+  });
 
   const handleAdd = async () => {
     if (!form.name) return;
@@ -90,16 +103,60 @@ export default function AlertsPage() {
         ))}
       </div>
 
+      {/* Filtros */}
+      {alerts.length > 0 && (
+        <div className="flex flex-wrap gap-3 mb-4">
+          <Select value={filterType} onValueChange={setFilterType}>
+            <SelectTrigger className="w-[200px]">
+              <SelectValue placeholder="Tipo" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os Tipos</SelectItem>
+              <SelectItem value="budget_threshold">Orçamento</SelectItem>
+              <SelectItem value="account_balance">Saldo Conta</SelectItem>
+              <SelectItem value="large_transaction">Transação Grande</SelectItem>
+              <SelectItem value="goal_no_deposit">Meta sem Aporte</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={filterStatus} onValueChange={setFilterStatus}>
+            <SelectTrigger className="w-[160px]">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              <SelectItem value="enabled">Ativos</SelectItem>
+              <SelectItem value="disabled">Inativos</SelectItem>
+            </SelectContent>
+          </Select>
+          {(filterType !== 'all' || filterStatus !== 'all') && (
+            <Button variant="ghost" size="sm" onClick={() => {
+              setFilterType('all');
+              setFilterStatus('all');
+            }}>
+              Limpar filtros
+            </Button>
+          )}
+        </div>
+      )}
+
       {/* Active alerts */}
       <div className="space-y-3">
-        <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">Meus Alertas ({alerts.length})</p>
+        <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">Meus Alertas ({filteredAlerts.length})</p>
         {alerts.length === 0 && (
           <Card className="border-dashed"><CardContent className="p-8 text-center text-muted-foreground">
             <Bell className="h-10 w-10 mx-auto mb-2 opacity-30" />
             <p className="text-sm">Nenhum alerta configurado. Crie alertas para ficar no controle das suas finanças.</p>
           </CardContent></Card>
         )}
-        {alerts.map((alert, i) => {
+        {filteredAlerts.length === 0 && alerts.length > 0 && (
+          <div className="text-center py-8 text-muted-foreground">
+            <p>Nenhum alerta encontrado com os filtros selecionados.</p>
+            <Button variant="link" onClick={() => { setFilterType('all'); setFilterStatus('all'); }}>
+              Limpar filtros
+            </Button>
+          </div>
+        )}
+        {filteredAlerts.map((alert, i) => {
           const typeInfo = getTypeInfo(alert.type);
           const Icon = typeInfo?.icon ?? Bell;
           return (

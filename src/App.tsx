@@ -47,6 +47,7 @@ const SplitPage = lazy(() => import("./pages/SplitPage"));
 const AlertsPage = lazy(() => import("./pages/AlertsPage"));
 const SubscriptionsPage = lazy(() => import("./pages/SubscriptionsPage"));
 const MonthlyDigestPage = lazy(() => import("./pages/MonthlyDigestPage"));
+const InvestmentsPage = lazy(() => import("./pages/InvestmentsPage"));
 const AdminDashboardPage = lazy(() => import("./pages/admin/AdminDashboardPage"));
 const AdminUsersPage = lazy(() => import("./pages/admin/AdminUsersPage"));
 const AdminMetricsPage = lazy(() => import("./pages/admin/AdminMetricsPage"));
@@ -107,6 +108,7 @@ const AppRoutes = () => {
             <Route path="/split" element={<SplitPage />} />
             <Route path="/alerts" element={<AlertsPage />} />
             <Route path="/subscriptions" element={<SubscriptionsPage />} />
+            <Route path="/investments" element={<InvestmentsPage />} />
             <Route path="/monthly-digest" element={<Navigate to="/stats?tab=digest" replace />} />
           </Route>
 

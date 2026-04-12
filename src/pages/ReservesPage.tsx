@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { IconPicker, renderIcon } from '@/components/IconPicker';
 import { motion, AnimatePresence } from 'framer-motion';
-import { PiggyBank, Plus, Trash2, TrendingUp, ArrowDownCircle, ArrowUpCircle, Settings, Target, ChevronRight } from 'lucide-react';
+import { PiggyBank, Plus, Trash2, TrendingUp, ArrowDownCircle, ArrowUpCircle, Settings, Target, ChevronRight, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -108,6 +108,14 @@ export default function ReservesPage() {
   const [withdrawTarget, setWithdrawTarget] = useState<string | null>(null);
   const [showSimulate, setShowSimulate] = useState(false);
   const [simulateAmount, setSimulateAmount] = useState('');
+
+  // Search state
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Filtered reserves
+  const filteredReserves = reserves.filter(r =>
+    r.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   // Form state
   const [form, setForm] = useState({ name: '', description: '', icon: '🐷', color: '#00FF7F', target_amount: '' });
@@ -225,7 +233,7 @@ export default function ReservesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <PiggyBank className="w-6 h-6 text-primary" /> Reservas
@@ -241,6 +249,19 @@ export default function ReservesPage() {
           </Button>
         </div>
       </div>
+
+      {/* Search */}
+      {reserves.length > 0 && (
+        <div className="relative max-w-xs">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            placeholder="Buscar reserva por nome..."
+            className="pl-9 bg-secondary border-0 rounded-xl"
+          />
+        </div>
+      )}
 
       {/* Summary */}
       {reserves.length > 0 && (
@@ -260,16 +281,21 @@ export default function ReservesPage() {
       )}
 
       {/* Grid */}
-      {reserves.length === 0 ? (
+      {filteredReserves.length === 0 && reserves.length === 0 ? (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-16 text-center">
           <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4 text-3xl">🐷</div>
           <h3 className="font-semibold text-foreground mb-1">Nenhuma reserva criada</h3>
           <p className="text-sm text-muted-foreground mb-4">Crie reservas para organizar seu dinheiro com objetivos específicos</p>
           <Button onClick={() => setShowCreate(true)} className="rounded-xl"><Plus className="w-4 h-4 mr-1.5" /> Criar Reserva</Button>
         </motion.div>
+      ) : filteredReserves.length === 0 && reserves.length > 0 ? (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-12 text-center">
+          <p className="text-muted-foreground">Nenhuma reserva encontrada com a busca selecionada.</p>
+          <Button variant="outline" onClick={() => setSearchTerm('')} className="rounded-xl mt-3">Limpar busca</Button>
+        </motion.div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {reserves.map(reserve => (
+          {filteredReserves.map(reserve => (
             <ReserveCard
               key={reserve.id}
               reserve={reserve}

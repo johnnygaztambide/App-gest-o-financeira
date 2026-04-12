@@ -3,6 +3,22 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 
+interface UserRoleWithRole {
+  user_id: string;
+  role_id: string;
+  admin_roles: { name: string; id: string } | null;
+}
+
+interface UserStatsRpc {
+  user_id: string;
+  email: string;
+  full_name: string | null;
+  created_at: string;
+  transaction_count: number;
+  account_count: number;
+  last_activity: string | null;
+}
+
 export interface UserStat {
   user_id: string;
   email: string;
@@ -20,17 +36,17 @@ export const useAdminUsers = () => {
   return useQuery({
     queryKey: ['admin-user-stats'],
     queryFn: async (): Promise<UserStat[]> => {
-      const { data: stats, error } = await supabase.rpc('get_user_stats');
+      const { data: stats, error } = await supabase.rpc('get_user_stats') as { data: UserStatsRpc[] | null; error: any };
       if (error) throw error;
 
       const { data: roles } = await supabase
         .from('user_admin_roles')
-        .select('user_id, role_id, admin_roles(name, id)');
+        .select('user_id, role_id, admin_roles(name, id)') as { data: UserRoleWithRole[] | null; error: any };
 
       const roleMap = new Map((roles || []).map(r => [
         r.user_id,
         {
-          name: (r.admin_roles as any)?.name,
+          name: r.admin_roles?.name,
           id: r.role_id
         }
       ]));
@@ -42,7 +58,7 @@ export const useAdminUsers = () => {
         .select('user_id, role');
       const adminIds = new Set((legacyRoles || []).filter(r => r.role === 'admin').map(r => r.user_id));
 
-      return (stats as any[]).map(s => {
+      return stats!.map(s => {
         const roleInfo = roleMap.get(s.user_id);
         return {
           ...s,

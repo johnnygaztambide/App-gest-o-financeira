@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { CalendarDays, Plus, Trash2, CheckSquare, Square, ChevronRight, Target } from 'lucide-react';
+import { CalendarDays, Plus, Trash2, CheckSquare, Square, ChevronRight, Target, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -74,6 +74,10 @@ export default function EventsPage() {
   const [showItemEditor, setShowItemEditor] = useState(false);
   const [editingItem, setEditingItem] = useState<EventItem | null>(null);
 
+  // Filter states
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [searchTerm, setSearchTerm] = useState('');
+
   const [form, setForm] = useState({ name: '', description: '', icon: '✈️', color: '#3B82F6', budget: '', status: 'planning' as Event['status'], start_date: '', end_date: '' });
   const [itemForm, setItemForm] = useState({ name: '', estimated: '', actual: '', paid: false });
 
@@ -135,10 +139,50 @@ export default function EventsPage() {
           <Button onClick={() => setShowCreate(true)} className="rounded-xl"><Plus className="w-4 h-4 mr-1.5" /> Criar Evento</Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {events.map(event => (
-            <EventCard key={event.id} event={event} items={eventItems.filter(i => i.event_id === event.id)} onOpen={() => setActiveEvent(event)} onDelete={async () => { await deleteEvent.mutateAsync(event.id); toast({ title: 'Evento excluído' }); }} />
-          ))}
+        <div className="space-y-4">
+          {/* Filtros */}
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="bg-secondary border-0 rounded-xl sm:w-[200px]">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos</SelectItem>
+                <SelectItem value="planning">Planejando</SelectItem>
+                <SelectItem value="active">Em andamento</SelectItem>
+                <SelectItem value="completed">Concluído</SelectItem>
+              </SelectContent>
+            </Select>
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                placeholder="Buscar por nome..."
+                className="pl-9 bg-secondary border-0 rounded-xl"
+              />
+            </div>
+          </div>
+
+          {/* Grid de eventos filtrados */}
+          {events
+            .filter(e => statusFilter === 'all' || e.status === statusFilter)
+            .filter(e => e.name.toLowerCase().includes(searchTerm.toLowerCase()))
+            .length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <p className="text-muted-foreground text-sm">Nenhum evento encontrado com os filtros selecionados.</p>
+              <Button variant="outline" onClick={() => { setStatusFilter('all'); setSearchTerm(''); }} className="rounded-xl mt-3">Limpar filtros</Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {events
+                .filter(e => statusFilter === 'all' || e.status === statusFilter)
+                .filter(e => e.name.toLowerCase().includes(searchTerm.toLowerCase()))
+                .map(event => (
+                  <EventCard key={event.id} event={event} items={eventItems.filter(i => i.event_id === event.id)} onOpen={() => setActiveEvent(event)} onDelete={async () => { await deleteEvent.mutateAsync(event.id); toast({ title: 'Evento excluído' }); }} />
+                ))}
+            </div>
+          )}
         </div>
       )}
 

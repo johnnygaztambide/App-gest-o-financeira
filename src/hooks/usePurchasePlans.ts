@@ -18,9 +18,6 @@ export interface PurchasePlan {
   updated_at: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
-
 export function usePurchasePlans() {
   const { session } = useAuth();
   const qc = useQueryClient();
@@ -30,7 +27,7 @@ export function usePurchasePlans() {
     queryKey: ['purchase_plans', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await db.from('purchase_plans').select('*').eq('user_id', userId!).order('target_date', { ascending: true });
+      const { data, error } = await supabase.from('purchase_plans').select('*').eq('user_id', userId!).order('target_date', { ascending: true });
       if (error) throw error;
       return data as PurchasePlan[];
     },
@@ -38,7 +35,7 @@ export function usePurchasePlans() {
 
   const addPlan = useMutation({
     mutationFn: async (payload: Omit<PurchasePlan, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => {
-      const { data, error } = await db.from('purchase_plans').insert({ ...payload, user_id: userId! }).select().single();
+      const { data, error } = await supabase.from('purchase_plans').insert({ ...payload, user_id: userId! }).select().single();
       if (error) throw error;
       return data;
     },
@@ -47,7 +44,7 @@ export function usePurchasePlans() {
 
   const updatePlan = useMutation({
     mutationFn: async ({ id, ...payload }: Partial<PurchasePlan> & { id: string }) => {
-      const { data, error } = await db.from('purchase_plans').update(payload).eq('id', id).select().single();
+      const { data, error } = await supabase.from('purchase_plans').update(payload).eq('id', id).select().single();
       if (error) throw error;
       return data;
     },
@@ -56,7 +53,7 @@ export function usePurchasePlans() {
 
   const deletePlan = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await db.from('purchase_plans').delete().eq('id', id);
+      const { error } = await supabase.from('purchase_plans').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['purchase_plans'] }),

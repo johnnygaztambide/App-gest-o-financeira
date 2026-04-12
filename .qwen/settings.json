@@ -7,7 +7,10 @@
       "Bash(findstr *)",
       "Bash(select-object *)",
       "Bash(taskkill *)",
-      "Bash(npx *)"
+      "Bash(npx *)",
+      "Bash(npm test)",
+      "Bash(move *)",
+      "Bash(del *)"
     ]
   },
   "$version": 3
