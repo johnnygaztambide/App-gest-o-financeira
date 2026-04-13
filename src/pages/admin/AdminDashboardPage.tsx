@@ -148,7 +148,7 @@ export default function AdminDashboardPage() {
           categoryMap[catId] = {
             name: cat.name || 'Outros',
             icon: cat.icon || '📦',
-            color: cat.color || '#94a3b8',
+            color: cat.color || 'hsl(var(--muted-foreground))',
             total: 0,
           };
         }
@@ -363,7 +363,6 @@ export default function AdminDashboardPage() {
                         background: 'hsl(var(--popover))',
                         border: '1px solid hsl(var(--border))',
                         borderRadius: '12px',
-                        boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)',
                         padding: '12px'
                       }}
                       itemStyle={{ color: 'hsl(var(--foreground))', fontWeight: '600' }}
@@ -428,7 +427,6 @@ export default function AdminDashboardPage() {
                           background: 'hsl(var(--popover))',
                           border: '1px solid hsl(var(--border))',
                           borderRadius: '12px',
-                          boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)',
                           padding: '12px'
                         }}
                         formatter={(value: number, name: string) => [formatCurrency(value), name === 'income' ? 'Receita' : 'Despesa']}
@@ -506,7 +504,7 @@ export default function AdminDashboardPage() {
                             className="h-full rounded-full transition-all duration-500"
                             style={{
                               width: `${(cat.total / maxTotal) * 100}%`,
-                              backgroundColor: cat.color || '#94a3b8',
+                              backgroundColor: cat.color || 'hsl(var(--muted-foreground))',
                             }}
                           />
                         </div>

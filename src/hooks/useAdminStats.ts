@@ -31,6 +31,8 @@ export const useAdminStats = () => {
       if (error) throw error;
       return data as unknown as PlatformMetrics;
     },
+    staleTime: 60 * 1000,
+    gcTime: 5 * 60 * 1000,
     refetchInterval: 60_000,
   });
 };

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Trash2, Plus, Wand2 } from 'lucide-react';
+import { Trash2, Plus, Wand2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { motion } from 'framer-motion';
@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 
 const TransactionRulesPage = () => {
-  const { rules, isLoading, addRule, deleteRule, applyRulesRetroactively } = useTransactionRules();
+  const { rules, isLoading, isError, refetch, addRule, deleteRule, applyRulesRetroactively } = useTransactionRules();
   const { categories } = useCategories();
   const { toast } = useToast();
 
@@ -74,8 +74,29 @@ const TransactionRulesPage = () => {
     );
   }
 
+  if (isError) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <AlertTriangle className="w-8 h-8 text-destructive" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground">
+            Ops, algo deu errado ao carregar suas regras de transação.
+          </h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            Não foi possível buscar seus dados. Verifique sua conexão e tente novamente.
+          </p>
+          <Button onClick={() => refetch()} variant="outline" className="rounded-xl gap-2">
+            <RefreshCw className="w-4 h-4" /> Tentar novamente
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="p-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="font-display text-2xl font-bold">Regras de Categorização</h1>
@@ -93,7 +114,7 @@ const TransactionRulesPage = () => {
       </div>
 
       {/* Add rule form */}
-      <div className="bg-card rounded-xl border p-5 mb-6 space-y-4">
+      <div className="bg-card rounded-xl border p-5 mb-6 space-y-4 transition-shadow hover:shadow-md">
         <h3 className="font-semibold text-sm">Nova Regra</h3>
         <p className="text-xs text-muted-foreground">
           Se a descrição contém o texto abaixo, a categoria e tags serão atribuídas automaticamente.
@@ -192,7 +213,7 @@ const TransactionRulesPage = () => {
         description="Deseja excluir esta regra de categorização?"
         isPending={deleteRule.isPending}
       />
-    </div>
+    </motion.div>
   );
 };
 

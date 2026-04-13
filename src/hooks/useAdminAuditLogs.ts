@@ -22,5 +22,7 @@ export const useAdminAuditLogs = () => {
       if (error) throw error;
       return (data || []) as AuditLog[];
     },
+    staleTime: 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 };

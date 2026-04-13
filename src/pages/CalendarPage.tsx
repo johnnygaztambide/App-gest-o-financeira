@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useFinance } from '@/contexts/FinanceContext';
 import { useProfile } from '@/hooks/useProfile';
-import { Calendar, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { motion } from 'framer-motion';
@@ -16,8 +16,8 @@ type StatusFilter = 'all' | 'paid' | 'pending';
 
 const CalendarPage = () => {
   const { currentMonth, setCurrentMonth } = useFinance();
-  const { transactions, isLoading: transactionsLoading } = useTransactions(currentMonth);
-  const { profile, isLoading: profileLoading } = useProfile();
+  const { transactions, isLoading: transactionsLoading, isError: txError, refetch: txRefetch } = useTransactions(currentMonth);
+  const { profile, isLoading: profileLoading, isError: profileError, refetch: profileRefetch } = useProfile();
   const showValues = !(profile?.hide_values);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -68,6 +68,27 @@ const CalendarPage = () => {
             {/* Day detail panel skeleton */}
             <Skeleton className="h-[400px] rounded-2xl" />
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (txError || profileError) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <AlertTriangle className="w-8 h-8 text-destructive" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground">
+            Ops, algo deu errado ao carregar o calendário financeiro.
+          </h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            Não foi possível buscar seus dados. Verifique sua conexão e tente novamente.
+          </p>
+          <Button onClick={() => { txRefetch(); profileRefetch(); }} variant="outline" className="rounded-xl gap-2">
+            <RefreshCw className="w-4 h-4" /> Tentar novamente
+          </Button>
         </div>
       </div>
     );

@@ -38,6 +38,8 @@ export function useExpenseSplit() {
       return (data ?? []).map((g: any) => ({ ...g, members: Array.isArray(g.members) ? g.members : [] })) as ExpenseGroup[];
     },
     enabled: !!user,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
   const splitsQuery = useQuery({
@@ -48,6 +50,8 @@ export function useExpenseSplit() {
       return (data ?? []).map((s: any) => ({ ...s, participants: Array.isArray(s.participants) ? s.participants : [] })) as ExpenseSplit[];
     },
     enabled: !!user,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
   const addGroup = useMutation({

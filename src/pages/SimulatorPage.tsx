@@ -1,11 +1,12 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Calculator, TrendingDown, DollarSign, Percent, Flame } from 'lucide-react';
+import { Calculator, TrendingDown, DollarSign, Percent, Flame, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Skeleton } from '@/components/ui/skeleton';
 import { formatCurrency } from '@/lib/format';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useAccounts } from '@/hooks/useAccounts';
@@ -57,9 +58,25 @@ function calculateSAC(principal: number, monthlyRate: number, months: number): I
 }
 
 export default function SimulatorPage() {
-  const { addTransaction } = useTransactions();
-  const { accounts } = useAccounts();
+  const { addTransaction, isLoading: txLoading, isError: txError, refetch: txRefetch } = useTransactions();
+  const { accounts, isLoading: accLoading, isError: accError, refetch: accRefetch } = useAccounts();
   const { toast } = useToast();
+
+  const isLoading = txLoading || accLoading;
+
+  if (isLoading) {
+    return (
+      <div className="p-6 max-w-5xl mx-auto space-y-6">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-4 w-64" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Skeleton className="h-40 rounded-2xl" />
+          <Skeleton className="h-40 rounded-2xl" />
+        </div>
+        <Skeleton className="h-64 rounded-2xl" />
+      </div>
+    );
+  }
 
   const [principal, setPrincipal] = useState('');
   const [rate, setRate] = useState('');
@@ -108,6 +125,27 @@ export default function SimulatorPage() {
   };
 
   const chartData = rows.map(r => ({ mes: r.month, saldo: r.balance, juros: r.interest }));
+
+  if (accError || txError) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <AlertTriangle className="w-8 h-8 text-destructive" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground">
+            Ops, algo deu errado ao carregar o simulador.
+          </h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            Não foi possível buscar seus dados. Verifique sua conexão e tente novamente.
+          </p>
+          <Button onClick={() => { accRefetch(); txRefetch(); }} variant="outline" className="rounded-xl gap-2">
+            <RefreshCw className="w-4 h-4" /> Tentar novamente
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

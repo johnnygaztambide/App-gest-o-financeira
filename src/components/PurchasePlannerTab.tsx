@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ShoppingCart, Plus, Trash2, CalendarClock, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { ShoppingCart, Plus, Trash2, CalendarClock, CheckCircle2, AlertTriangle, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,29 +27,79 @@ function getPlanStatus(plan: PurchasePlan) {
 }
 
 export function PurchasePlannerTab() {
-  const { plans, isLoading, addPlan, deletePlan } = usePurchasePlans();
+  const { plans, isLoading, addPlan, updatePlan, deletePlan } = usePurchasePlans();
   const { toast } = useToast();
   const [showSheet, setShowSheet] = useState(false);
+  const [editing, setEditing] = useState<PurchasePlan | null>(null);
   const [form, setForm] = useState({ name: '', total_amount: '', saved_amount: '0', target_date: '', color: '#00FF7F', notes: '' });
 
+  const defaultForm = { name: '', total_amount: '', saved_amount: '0', target_date: '', color: '#00FF7F', notes: '' };
+
   const handleSave = async () => {
-    if (!form.name || !form.total_amount || !form.target_date) return;
+    if (!form.name || !form.total_amount || !form.target_date) {
+      toast({ title: 'Campos obrigatórios', description: 'Preencha nome, valor total e data alvo.', variant: 'destructive' });
+      return;
+    }
+    if (Number(form.total_amount) <= 0) {
+      toast({ title: 'Valor inválido', description: 'O valor total deve ser maior que zero.', variant: 'destructive' });
+      return;
+    }
+    if (Number(form.saved_amount) > Number(form.total_amount)) {
+      toast({ title: 'Valor inválido', description: 'O valor guardado não pode ser maior que o total.', variant: 'destructive' });
+      return;
+    }
     try {
-      await addPlan.mutateAsync({
+      const payload = {
         name: form.name,
         total_amount: Number(form.total_amount),
         saved_amount: Number(form.saved_amount),
         target_date: form.target_date,
-        category: 'other',
+        category: 'general' as const,
         color: form.color,
         icon: 'shopping-cart',
         linked_reserve_id: null,
         notes: form.notes || null,
-      });
-      setForm({ name: '', total_amount: '', saved_amount: '0', target_date: '', color: '#00FF7F', notes: '' });
+      };
+      if (editing) {
+        await updatePlan.mutateAsync({ id: editing.id, ...payload });
+      } else {
+        await addPlan.mutateAsync(payload);
+      }
+      setForm(defaultForm);
+      setEditing(null);
       setShowSheet(false);
-      toast({ title: 'Compra planejada!' });
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+      toast({ title: editing ? 'Compra atualizada!' : 'Compra planejada!' });
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : 'Erro desconhecido';
+      toast({ title: 'Erro', description: msg, variant: 'destructive' });
+    }
+  };
+
+  const handleEdit = (plan: PurchasePlan) => {
+    setEditing(plan);
+    setForm({
+      name: plan.name,
+      total_amount: String(plan.total_amount),
+      saved_amount: String(plan.saved_amount),
+      target_date: plan.target_date,
+      color: plan.color,
+      notes: plan.notes || '',
+    });
+    setShowSheet(true);
+  };
+
+  const handleDelete = (id: string) => {
+    if (confirm('Tem certeza que deseja excluir esta compra?')) {
+      deletePlan.mutate(id);
+    }
+  };
+
+  const handleOpenChange = (open: boolean) => {
+    setShowSheet(open);
+    if (!open) {
+      setEditing(null);
+      setForm(defaultForm);
+    }
   };
 
   if (isLoading) return <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-28 rounded-2xl" />)}</div>;
@@ -58,7 +108,7 @@ export function PurchasePlannerTab() {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">{plans.length} compra{plans.length !== 1 ? 's' : ''} planejada{plans.length !== 1 ? 's' : ''}</p>
-        <Button size="sm" className="rounded-xl" onClick={() => setShowSheet(true)}>
+        <Button size="sm" className="rounded-xl" onClick={() => handleOpenChange(true)}>
           <Plus className="w-4 h-4 mr-1" /> Nova Compra
         </Button>
       </div>
@@ -68,7 +118,7 @@ export function PurchasePlannerTab() {
           <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4 text-3xl">🛍️</div>
           <h3 className="font-semibold mb-1">Nenhuma compra planejada</h3>
           <p className="text-sm text-muted-foreground mb-4">Registre compras grandes e saiba quanto poupar por mês</p>
-          <Button className="rounded-xl" onClick={() => setShowSheet(true)}><Plus className="w-4 h-4 mr-1.5" /> Planejar compra</Button>
+          <Button className="rounded-xl" onClick={() => handleOpenChange(true)}><Plus className="w-4 h-4 mr-1.5" /> Planejar compra</Button>
         </div>
       ) : (
         <div className="space-y-4">
@@ -93,7 +143,10 @@ export function PurchasePlannerTab() {
                   <div className="flex items-center gap-2">
                     {isDone && <CheckCircle2 className="w-4 h-4 text-income" />}
                     {isExpired && !isDone && <AlertTriangle className="w-4 h-4 text-expense" />}
-                    <button onClick={() => deletePlan.mutate(plan.id)} className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors">
+                    <button onClick={() => handleEdit(plan)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button onClick={() => handleDelete(plan.id)} className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
@@ -125,7 +178,7 @@ export function PurchasePlannerTab() {
         </div>
       )}
 
-      <ResponsiveSheet open={showSheet} onOpenChange={setShowSheet} title="Nova Compra Planejada">
+      <ResponsiveSheet open={showSheet} onOpenChange={handleOpenChange} title={editing ? 'Editar Compra' : 'Nova Compra Planejada'}>
         <div className="space-y-4">
           <div>
             <Label className="text-xs text-muted-foreground">Nome</Label>
@@ -146,11 +199,15 @@ export function PurchasePlannerTab() {
             <Input value={form.target_date} onChange={e => setForm(f => ({ ...f, target_date: e.target.value }))} type="date" className="mt-1 bg-secondary border-0 rounded-xl" />
           </div>
           <div>
+            <Label className="text-xs text-muted-foreground">Cor</Label>
+            <Input type="color" value={form.color} onChange={e => setForm(f => ({ ...f, color: e.target.value }))} className="mt-1 h-9 w-full p-1 bg-secondary border-0 rounded-xl" />
+          </div>
+          <div>
             <Label className="text-xs text-muted-foreground">Notas</Label>
             <Input value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Observações..." className="mt-1 bg-secondary border-0 rounded-xl" />
           </div>
           <Button onClick={handleSave} className="w-full rounded-xl" disabled={!form.name || !form.total_amount || !form.target_date}>
-            Salvar Compra
+            {editing ? 'Salvar Alterações' : 'Salvar Compra'}
           </Button>
         </div>
       </ResponsiveSheet>

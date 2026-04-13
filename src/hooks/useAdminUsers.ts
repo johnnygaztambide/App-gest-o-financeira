@@ -51,7 +51,7 @@ export const useAdminUsers = () => {
         }
       ]));
 
-      // Also fallback to legacy user_roles for compatibility if needed, 
+      // Also fallback to legacy user_roles for compatibility if needed,
       // but favor the new RBAC system
       const { data: legacyRoles } = await supabase
         .from('user_roles')
@@ -68,6 +68,8 @@ export const useAdminUsers = () => {
         };
       });
     },
+    staleTime: 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 };
 

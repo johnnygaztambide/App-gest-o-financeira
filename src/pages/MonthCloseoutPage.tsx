@@ -4,40 +4,42 @@ import { useAccounts } from '@/hooks/useAccounts';
 import { useBudgets } from '@/hooks/useBudgets';
 import { useCategories } from '@/hooks/useCategories';
 import { useProfile } from '@/hooks/useProfile';
+import { useMonthCloseouts } from '@/hooks/useMonthCloseouts';
 import { MonthSelector } from '@/components/MonthSelector';
 import { motion } from 'framer-motion';
-import { CheckCircle2, AlertCircle, Clock, Wallet, PieChart, Edit2, FileDown, Trophy, TrendingUp, TrendingDown, History } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Clock, Wallet, PieChart, Edit2, FileDown, Trophy, TrendingUp, TrendingDown, History, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
 const formatCurrency = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
-type CloseoutRecord = { month: number; year: number; score: number; closedAt: string };
-
-const getCloseoutHistory = (): CloseoutRecord[] => {
-  try { return JSON.parse(localStorage.getItem('closeout_history') || '[]'); } catch { return []; }
-};
-const saveCloseoutHistory = (h: CloseoutRecord[]) => localStorage.setItem('closeout_history', JSON.stringify(h));
-
 const MonthCloseoutPage = () => {
   const { currentMonth } = useFinance();
-  const { transactions, allTransactions, isLoading: txLoading, bulkTogglePaid } = useTransactions(currentMonth);
+  const { transactions, allTransactions, isLoading: txLoading, isError: txError, refetch: txRefetch, bulkTogglePaid } = useTransactions(currentMonth);
   const { accounts, isLoading: accLoading } = useAccounts();
-  const { budgets } = useBudgets(currentMonth);
+  const { budgets, isError: budgetError, refetch: budgetRefetch } = useBudgets(currentMonth);
   const { categories } = useCategories();
   const { profile } = useProfile();
+  const { user } = useAuth();
+  const { closeouts, addCloseout, migrateFromLocalStorage } = useMonthCloseouts();
   const showValues = !(profile?.hide_values);
 
   const { toast } = useToast();
   const [adjustDialog, setAdjustDialog] = useState<{ id: string; name: string; balance: number } | null>(null);
   const [newBalance, setNewBalance] = useState('');
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+
+  // Migrar na primeira vez
+  useEffect(() => {
+    if (user) migrateFromLocalStorage();
+  }, [user]);
 
   const isLoading = txLoading || accLoading;
 
@@ -90,10 +92,8 @@ const MonthCloseoutPage = () => {
   const paymentScore = totalCount > 0 ? (paidCount / totalCount) * 50 : 50;
   const monthScore = Math.round(budgetScore + paymentScore);
 
-  // Closeout history
-  const history = getCloseoutHistory();
-  const currentKey = `${currentMonth.getMonth()}-${currentMonth.getFullYear()}`;
-  const alreadyClosed = history.some(h => h.month === currentMonth.getMonth() && h.year === currentMonth.getFullYear());
+  // Closeout from database
+  const alreadyClosed = closeouts.some(c => c.month === currentMonth.getMonth() && c.year === currentMonth.getFullYear());
 
   const handleCloseMonth = async () => {
     if (pendingTxs.length > 0) {
@@ -104,16 +104,19 @@ const MonthCloseoutPage = () => {
         return;
       }
     }
-    const record: CloseoutRecord = {
-      month: currentMonth.getMonth(),
-      year: currentMonth.getFullYear(),
-      score: monthScore,
-      closedAt: new Date().toISOString(),
-    };
-    const updated = [...history.filter(h => !(h.month === record.month && h.year === record.year)), record];
-    saveCloseoutHistory(updated);
-    toast({ title: 'Mês fechado! ✅', description: `Score: ${monthScore}/100` });
-    setShowCloseConfirm(false);
+    try {
+      await addCloseout.mutateAsync({
+        month: currentMonth.getMonth(),
+        year: currentMonth.getFullYear(),
+        score: monthScore,
+        pending_count: pendingTxs.length,
+        paid_count: paidCount,
+      });
+      toast({ title: 'Mês fechado! ✅', description: `Score: ${monthScore}/100` });
+      setShowCloseConfirm(false);
+    } catch (e: any) {
+      toast({ title: 'Erro', description: e.message, variant: 'destructive' });
+    }
   };
 
   const handleAdjustBalance = async () => {
@@ -157,8 +160,29 @@ const MonthCloseoutPage = () => {
     );
   }
 
+  if (txError || budgetError) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <AlertTriangle className="w-8 h-8 text-destructive" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground">
+            Ops, algo deu errado ao carregar o fechamento do mês.
+          </h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            Não foi possível buscar seus dados. Verifique sua conexão e tente novamente.
+          </p>
+          <Button onClick={() => { txRefetch(); budgetRefetch(); }} variant="outline" className="rounded-xl gap-2">
+            <RefreshCw className="w-4 h-4" /> Tentar novamente
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="p-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-1">
         <h1 className="font-display text-2xl font-bold">Fechamento de Mês</h1>
         <div className="flex items-center gap-2">
@@ -211,7 +235,7 @@ const MonthCloseoutPage = () => {
 
       {/* Summary Cards with comparison */}
       <div className="grid grid-cols-3 gap-3 mb-6">
-        <div className="bg-card rounded-xl border p-4 text-center">
+        <div className="bg-card rounded-xl border p-4 text-center transition-shadow hover:shadow-md">
           <p className="text-xs text-muted-foreground">Receitas</p>
           <p className="font-bold text-income">{showValues ? formatCurrency(income) : '••••••'}</p>
           {prevIncome > 0 && (
@@ -221,7 +245,7 @@ const MonthCloseoutPage = () => {
             </p>
           )}
         </div>
-        <div className="bg-card rounded-xl border p-4 text-center">
+        <div className="bg-card rounded-xl border p-4 text-center transition-shadow hover:shadow-md">
           <p className="text-xs text-muted-foreground">Despesas</p>
           <p className="font-bold text-expense">{showValues ? formatCurrency(expense) : '••••••'}</p>
           {prevExpense > 0 && (
@@ -231,7 +255,7 @@ const MonthCloseoutPage = () => {
             </p>
           )}
         </div>
-        <div className="bg-card rounded-xl border p-4 text-center">
+        <div className="bg-card rounded-xl border p-4 text-center transition-shadow hover:shadow-md">
           <p className="text-xs text-muted-foreground">Patrimônio</p>
           <p className={`font-bold ${totalBalance >= 0 ? 'text-income' : 'text-expense'}`}>{showValues ? formatCurrency(totalBalance) : '••••••'}</p>
         </div>
@@ -329,7 +353,7 @@ const MonthCloseoutPage = () => {
         </motion.div>
 
         {/* Closeout History */}
-        {history.length > 0 && (
+        {closeouts.length > 0 && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="bg-card rounded-xl border p-5">
             <div className="flex items-center gap-3 mb-3">
               <div className="w-8 h-8 rounded-full flex items-center justify-center bg-primary/20">
@@ -338,16 +362,16 @@ const MonthCloseoutPage = () => {
               <p className="font-semibold text-sm">Histórico de Fechamentos</p>
             </div>
             <div className="space-y-2 mt-3 pt-3 border-t">
-              {history.slice(-6).reverse().map((h, i) => {
+              {closeouts.slice(0, 6).map((c) => {
                 const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
                 return (
-                  <div key={i} className="flex items-center justify-between">
-                    <span className="text-sm">{monthNames[h.month]} {h.year}</span>
+                  <div key={c.id} className="flex items-center justify-between">
+                    <span className="text-sm">{monthNames[c.month]} {c.year}</span>
                     <div className="flex items-center gap-2">
-                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${h.score >= 70 ? 'bg-income/10 text-income' : h.score >= 40 ? 'bg-warning/10 text-warning' : 'bg-expense/10 text-expense'}`}>
-                        {h.score}/100
+                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${c.score >= 70 ? 'bg-income/10 text-income' : c.score >= 40 ? 'bg-warning/10 text-warning' : 'bg-expense/10 text-expense'}`}>
+                        {c.score}/100
                       </span>
-                      <span className="text-[10px] text-muted-foreground">{new Date(h.closedAt).toLocaleDateString('pt-BR')}</span>
+                      <span className="text-[10px] text-muted-foreground">{new Date(c.created_at).toLocaleDateString('pt-BR')}</span>
                     </div>
                   </div>
                 );
@@ -392,7 +416,7 @@ const MonthCloseoutPage = () => {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </motion.div>
   );
 };
 

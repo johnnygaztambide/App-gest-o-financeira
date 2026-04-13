@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { BarChart3, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { BarChart3, TrendingUp, TrendingDown, Minus, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
 import { useTransactions } from '@/hooks/useTransactions';
 import { formatCurrency } from '@/lib/format';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
@@ -59,7 +60,7 @@ function Delta({ a, b }: { a: number; b: number }) {
 }
 
 export default function ComparisonPage() {
-  const { allTransactions, isLoading } = useTransactions();
+  const { allTransactions, isLoading, isError, refetch } = useTransactions();
   const now = new Date();
 
   const [typeA, setTypeA] = useState<PeriodType>('month');
@@ -96,8 +97,29 @@ export default function ComparisonPage() {
 
   if (isLoading) return <div className="space-y-4">{[1, 2, 3].map(i => <Skeleton key={i} className="h-32 rounded-2xl" />)}</div>;
 
+  if (isError) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <AlertTriangle className="w-8 h-8 text-destructive" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground">
+            Ops, algo deu errado ao carregar as comparações.
+          </h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            Não foi possível buscar seus dados. Verifique sua conexão e tente novamente.
+          </p>
+          <Button onClick={() => refetch()} variant="outline" className="rounded-xl gap-2">
+            <RefreshCw className="w-4 h-4" /> Tentar novamente
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   const PeriodSelector = ({ type, setType, year, setYear, value, setValue, label }: any) => (
-    <div className="bg-card border border-border rounded-2xl p-4 flex flex-col gap-3">
+    <div className="bg-card border border-border rounded-2xl p-4 transition-shadow hover:shadow-md flex flex-col gap-3">
       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{label}</p>
       <Select value={type} onValueChange={setType}>
         <SelectTrigger className="bg-secondary border-0 rounded-xl"><SelectValue /></SelectTrigger>
@@ -127,7 +149,7 @@ export default function ComparisonPage() {
   );
 
   const MetricCard = ({ title, a, b }: { title: string; a: number; b: number }) => (
-    <div className="bg-card border border-border rounded-2xl p-4">
+    <div className="bg-card border border-border rounded-2xl p-4 transition-shadow hover:shadow-md">
       <p className="text-xs text-muted-foreground mb-2">{title}</p>
       <div className="flex items-end justify-between">
         <div>
@@ -144,7 +166,7 @@ export default function ComparisonPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
           <BarChart3 className="w-6 h-6 text-primary" /> Comparativo de Períodos
@@ -190,6 +212,6 @@ export default function ComparisonPage() {
           </div>
         </motion.div>
       )}
-    </div>
+    </motion.div>
   );
 }

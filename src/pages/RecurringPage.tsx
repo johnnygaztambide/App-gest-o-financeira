@@ -1,8 +1,9 @@
 import { useTransactions } from '@/hooks/useTransactions';
 import { useProfile } from '@/hooks/useProfile';
 import { motion } from 'framer-motion';
-import { RefreshCw, Pause, Play, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
+import { RefreshCw, Pause, Play, ArrowUpCircle, ArrowDownCircle, AlertTriangle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useMemo } from 'react';
 
@@ -10,7 +11,7 @@ const formatCurrency = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
 const RecurringPage = () => {
-  const { allTransactions, isLoading, updateTransaction } = useTransactions();
+  const { allTransactions, isLoading, isError, refetch, updateTransaction } = useTransactions();
   const { profile } = useProfile();
   const { toast } = useToast();
   const showValues = !(profile?.hide_values);
@@ -60,6 +61,27 @@ const RecurringPage = () => {
     );
   }
 
+  if (isError) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <AlertTriangle className="w-8 h-8 text-destructive" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground">
+            Ops, algo deu errado ao carregar as transações recorrentes.
+          </h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            Não foi possível buscar seus dados. Verifique sua conexão e tente novamente.
+          </p>
+          <Button onClick={() => refetch()} variant="outline" className="rounded-xl gap-2">
+            <RefreshCw className="w-4 h-4" /> Tentar novamente
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   const RecurringCard = ({ tx, index }: { tx: any; index: number }) => (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -93,7 +115,7 @@ const RecurringPage = () => {
   );
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="p-6 max-w-4xl mx-auto">
       <div className="flex items-center gap-3 mb-1">
         <RefreshCw className="w-6 h-6 text-primary" />
         <h1 className="font-display text-2xl font-bold">Recorrências</h1>
@@ -102,15 +124,15 @@ const RecurringPage = () => {
 
       {/* Summary */}
       <div className="grid grid-cols-3 gap-3 mb-6">
-        <div className="bg-card rounded-xl border p-4 text-center">
+        <div className="bg-card rounded-xl border p-4 text-center transition-shadow hover:shadow-md">
           <p className="text-xs text-muted-foreground">Receitas Fixas</p>
           <p className="font-bold text-income">{showValues ? formatCurrency(totalIncome) : '••••'}</p>
         </div>
-        <div className="bg-card rounded-xl border p-4 text-center">
+        <div className="bg-card rounded-xl border p-4 text-center transition-shadow hover:shadow-md">
           <p className="text-xs text-muted-foreground">Despesas Fixas</p>
           <p className="font-bold text-expense">{showValues ? formatCurrency(totalExpense) : '••••'}</p>
         </div>
-        <div className="bg-card rounded-xl border p-4 text-center">
+        <div className="bg-card rounded-xl border p-4 text-center transition-shadow hover:shadow-md">
           <p className="text-xs text-muted-foreground">Saldo Fixo</p>
           <p className={`font-bold ${totalIncome - totalExpense >= 0 ? 'text-income' : 'text-expense'}`}>
             {showValues ? formatCurrency(totalIncome - totalExpense) : '••••'}
@@ -151,7 +173,7 @@ const RecurringPage = () => {
           <p className="text-xs text-muted-foreground mt-1">Crie uma transação com a opção "Repetir" ativada.</p>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 };
 

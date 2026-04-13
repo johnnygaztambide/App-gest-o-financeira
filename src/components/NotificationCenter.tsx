@@ -192,7 +192,7 @@ export const NotificationCenter = () => {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button className="relative h-10 w-10 rounded-xl border border-border/50 bg-card/60 backdrop-blur-sm text-muted-foreground hover:bg-accent hover:border-border hover:text-accent-foreground transition-all duration-200 inline-flex items-center justify-center">
+        <button className="relative h-10 w-10 rounded-xl border border-border/50 bg-card/60 backdrop-blur-sm text-muted-foreground hover:bg-accent hover:border-border hover:text-accent-foreground transition-all duration-200 inline-flex items-center justify-center" aria-label="Notificações">
           <Bell className="w-4 h-4" />
           {unreadCount > 0 && (
             <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-expense text-[10px] font-bold text-white flex items-center justify-center">
@@ -272,6 +272,7 @@ const NotifItem = ({ notif, onDismiss, onNavigate }: { notif: Notification; onDi
           onClick={() => onDismiss(notif.id)}
           className="p-1 rounded hover:bg-secondary shrink-0"
           title="Dispensar"
+          aria-label="Dispensar notificação"
         >
           <Check className="w-3 h-3 text-muted-foreground" />
         </button>

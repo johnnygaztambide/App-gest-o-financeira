@@ -30,6 +30,8 @@ export function useSubscriptions() {
       return data as Subscription[];
     },
     enabled: !!user,
+    staleTime: 2 * 60 * 1000,     // 2 minutos
+    gcTime: 5 * 60 * 1000,         // 5 minutos
   });
 
   const addSubscription = useMutation({

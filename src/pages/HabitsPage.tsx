@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Flame, Plus, Trash2, Trophy, TrendingUp, TrendingDown } from 'lucide-react';
+import { Flame, Plus, Trash2, Trophy, TrendingUp, TrendingDown, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -94,7 +94,7 @@ function HabitCard({ habit, transactions, categories, onDelete }: { habit: any; 
 }
 
 export default function HabitsPage() {
-  const { habits, isLoading, addHabit, deleteHabit } = useHabits();
+  const { habits, isLoading, isError, refetch, addHabit, deleteHabit } = useHabits();
   const { categories } = useCategories();
   const { allTransactions } = useTransactions();
   const { toast } = useToast();
@@ -113,6 +113,27 @@ export default function HabitsPage() {
   };
 
   if (isLoading) return <div className="space-y-4">{[1, 2].map(i => <Skeleton key={i} className="h-40 rounded-2xl" />)}</div>;
+
+  if (isError) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <AlertTriangle className="w-8 h-8 text-destructive" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground">
+            Ops, algo deu errado ao carregar seus hábitos.
+          </h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            Não foi possível buscar seus dados. Verifique sua conexão e tente novamente.
+          </p>
+          <Button onClick={() => refetch()} variant="outline" className="rounded-xl gap-2">
+            <RefreshCw className="w-4 h-4" /> Tentar novamente
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

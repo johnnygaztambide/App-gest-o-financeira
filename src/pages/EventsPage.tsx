@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { CalendarDays, Plus, Trash2, CheckSquare, Square, ChevronRight, Target, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Pagination, PaginationContent, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
 import { useEvents, Event, EventItem } from '@/hooks/useEvents';
 import { useToast } from '@/hooks/use-toast';
 import { ResponsiveSheet } from '@/components/ui/responsive-sheet';
@@ -77,6 +78,9 @@ export default function EventsPage() {
   // Filter states
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState<'name' | 'start_date' | 'budget' | 'status'>('start_date');
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
 
   const [form, setForm] = useState({ name: '', description: '', icon: '✈️', color: '#3B82F6', budget: '', status: 'planning' as Event['status'], start_date: '', end_date: '' });
   const [itemForm, setItemForm] = useState({ name: '', estimated: '', actual: '', paid: false });
@@ -107,6 +111,33 @@ export default function EventsPage() {
   };
 
   const activeItems = activeEvent ? eventItems.filter(i => i.event_id === activeEvent.id) : [];
+
+  const filteredEvents = useMemo(() => {
+    let result = events
+      .filter(e => statusFilter === 'all' || e.status === statusFilter)
+      .filter(e => e.name.toLowerCase().includes(searchTerm.toLowerCase()));
+
+    result = [...result].sort((a, b) => {
+      switch (sortBy) {
+        case 'name': return a.name.localeCompare(b.name);
+        case 'start_date': return (a.start_date || '9999').localeCompare(b.start_date || '9999');
+        case 'budget': return Number(b.budget) - Number(a.budget);
+        case 'status': {
+          const order: Record<string, number> = { planning: 0, active: 1, completed: 2 };
+          return (order[a.status] ?? 3) - (order[b.status] ?? 3);
+        }
+        default: return 0;
+      }
+    });
+
+    return result;
+  }, [events, statusFilter, searchTerm, sortBy]);
+
+  const totalPages = Math.ceil(filteredEvents.length / ITEMS_PER_PAGE);
+  const paginatedEvents = useMemo(
+    () => filteredEvents.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE),
+    [filteredEvents, currentPage]
+  );
 
   if (isLoading) return <div className="space-y-4">{[1, 2].map(i => <Skeleton key={i} className="h-36 rounded-2xl" />)}</div>;
 
@@ -142,7 +173,7 @@ export default function EventsPage() {
         <div className="space-y-4">
           {/* Filtros */}
           <div className="flex flex-col sm:flex-row gap-3">
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setCurrentPage(1); }}>
               <SelectTrigger className="bg-secondary border-0 rounded-xl sm:w-[200px]">
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
@@ -153,11 +184,22 @@ export default function EventsPage() {
                 <SelectItem value="completed">Concluído</SelectItem>
               </SelectContent>
             </Select>
+            <Select value={sortBy} onValueChange={(v: any) => { setSortBy(v); setCurrentPage(1); }}>
+              <SelectTrigger className="bg-secondary border-0 rounded-xl sm:w-[180px]">
+                <SelectValue placeholder="Ordenar" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="start_date">Data de início</SelectItem>
+                <SelectItem value="name">Nome</SelectItem>
+                <SelectItem value="budget">Orçamento</SelectItem>
+                <SelectItem value="status">Status</SelectItem>
+              </SelectContent>
+            </Select>
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
+                onChange={e => { setSearchTerm(e.target.value); setCurrentPage(1); }}
                 placeholder="Buscar por nome..."
                 className="pl-9 bg-secondary border-0 rounded-xl"
               />
@@ -165,23 +207,36 @@ export default function EventsPage() {
           </div>
 
           {/* Grid de eventos filtrados */}
-          {events
-            .filter(e => statusFilter === 'all' || e.status === statusFilter)
-            .filter(e => e.name.toLowerCase().includes(searchTerm.toLowerCase()))
-            .length === 0 ? (
+          {filteredEvents.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <p className="text-muted-foreground text-sm">Nenhum evento encontrado com os filtros selecionados.</p>
-              <Button variant="outline" onClick={() => { setStatusFilter('all'); setSearchTerm(''); }} className="rounded-xl mt-3">Limpar filtros</Button>
+              <Button variant="outline" onClick={() => { setStatusFilter('all'); setSearchTerm(''); setSortBy('start_date'); setCurrentPage(1); }} className="rounded-xl mt-3">Limpar filtros</Button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {events
-                .filter(e => statusFilter === 'all' || e.status === statusFilter)
-                .filter(e => e.name.toLowerCase().includes(searchTerm.toLowerCase()))
-                .map(event => (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {paginatedEvents.map(event => (
                   <EventCard key={event.id} event={event} items={eventItems.filter(i => i.event_id === event.id)} onOpen={() => setActiveEvent(event)} onDelete={async () => { await deleteEvent.mutateAsync(event.id); toast({ title: 'Evento excluído' }); }} />
                 ))}
-            </div>
+              </div>
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-center mt-6">
+                  <Pagination>
+                    <PaginationContent>
+                      <PaginationPrevious href="#" onClick={e => { e.preventDefault(); setCurrentPage(p => Math.max(1, p - 1)); }} />
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                        <PaginationLink key={page} href="#" onClick={e => { e.preventDefault(); setCurrentPage(page); }} isActive={page === currentPage}>
+                          {page}
+                        </PaginationLink>
+                      ))}
+                      <PaginationNext href="#" onClick={e => { e.preventDefault(); setCurrentPage(p => Math.min(totalPages, p + 1)); }} />
+                    </PaginationContent>
+                  </Pagination>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

@@ -121,7 +121,7 @@ export default function InvestmentsPage() {
               <div className="space-y-1"><Label>Nome</Label><Input placeholder="Ex: Tesouro IPCA 2029" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} /></div>
 
               {/* Tipo + Cor */}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <Label>Tipo</Label>
                   <Select value={form.type} onValueChange={(v: any) => setForm(f => ({ ...f, type: v, color: TYPE_COLORS[v] || '#3B82F6' }))}>
@@ -140,13 +140,13 @@ export default function InvestmentsPage() {
               </div>
 
               {/* Valores */}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="space-y-1"><Label>Valor Investido (R$)</Label><Input type="number" placeholder="10000" value={form.invested_amount} onChange={e => setForm(f => ({ ...f, invested_amount: e.target.value }))} /></div>
                 <div className="space-y-1"><Label>Valor Atual (R$)</Label><Input type="number" placeholder="10500" value={form.current_amount} onChange={e => setForm(f => ({ ...f, current_amount: e.target.value }))} /></div>
               </div>
 
               {/* Taxa + Datas */}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="space-y-1"><Label>Taxa Mensal (%)</Label><Input type="number" placeholder="0.8" step="0.01" value={form.monthly_rate} onChange={e => setForm(f => ({ ...f, monthly_rate: e.target.value }))} /></div>
                 <div className="space-y-1"><Label>Data Compra</Label><Input type="date" value={form.purchase_date} onChange={e => setForm(f => ({ ...f, purchase_date: e.target.value }))} /></div>
               </div>
@@ -228,7 +228,7 @@ export default function InvestmentsPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="font-semibold truncate">{inv.name}</p>
-                        <Badge style={{ backgroundColor: inv.color + '20', color: inv.color, borderColor: inv.color }} variant="outline">{INVESTMENT_TYPES[inv.type] || inv.type}</Badge>
+                        <Badge style={{ backgroundColor: inv.color + '20', borderColor: inv.color }} className="text-foreground" variant="outline">{INVESTMENT_TYPES[inv.type] || inv.type}</Badge>
                       </div>
                       <div className="flex gap-4 text-xs text-muted-foreground mt-1">
                         <span>Investido: <strong className="text-foreground">{fmt(inv.invested_amount)}</strong></span>

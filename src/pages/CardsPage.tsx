@@ -4,7 +4,7 @@ import { useAccounts } from '@/hooks/useAccounts';
 import { useProfile } from '@/hooks/useProfile';
 import { useFinance } from '@/contexts/FinanceContext';
 import { motion } from 'framer-motion';
-import { CreditCard as CardIcon, Plus, Trash2, Banknote, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CreditCard as CardIcon, Plus, Trash2, Banknote, ChevronLeft, ChevronRight, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,7 +23,7 @@ const formatCurrency = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
 const CardsPage = () => {
-  const { cards, isLoading, addCard, deleteCard } = useCards();
+  const { cards, isLoading, isError: cardsError, refetch: cardsRefetch, addCard, deleteCard } = useCards();
   const { currentMonth } = useFinance();
   const { user } = useAuth();
   const { allTransactions, addTransaction } = useTransactions(currentMonth);
@@ -57,7 +57,7 @@ const CardsPage = () => {
   };
 
   // Fetch invoice payments
-  const { data: invoicePayments = [] } = useQuery({
+  const { data: invoicePayments = [], isError: invoiceError } = useQuery({
     queryKey: ['invoice_payments', user?.id],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -176,6 +176,27 @@ const CardsPage = () => {
         <div className="px-5 pt-12 space-y-4">
           <Skeleton className="h-8 w-40" />
           <Skeleton className="h-48 w-full rounded-2xl" />
+        </div>
+      </div>
+    );
+  }
+
+  if (cardsError || invoiceError) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <AlertTriangle className="w-8 h-8 text-destructive" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground">
+            Ops, algo deu errado ao carregar seus cartões.
+          </h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            Não foi possível buscar seus dados. Verifique sua conexão e tente novamente.
+          </p>
+          <Button onClick={() => cardsRefetch()} variant="outline" className="rounded-xl gap-2">
+            <RefreshCw className="w-4 h-4" /> Tentar novamente
+          </Button>
         </div>
       </div>
     );

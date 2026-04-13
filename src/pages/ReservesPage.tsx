@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { IconPicker, renderIcon } from '@/components/IconPicker';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PiggyBank, Plus, Trash2, TrendingUp, ArrowDownCircle, ArrowUpCircle, Settings, Target, ChevronRight, Search } from 'lucide-react';
@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Pagination, PaginationContent, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
 import { useReserves, Reserve, ReserveRule } from '@/hooks/useReserves';
 import { useToast } from '@/hooks/use-toast';
 import { formatCurrency } from '@/lib/format';
@@ -111,10 +112,18 @@ export default function ReservesPage() {
 
   // Search state
   const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
 
   // Filtered reserves
   const filteredReserves = reserves.filter(r =>
     r.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const totalPages = Math.ceil(filteredReserves.length / ITEMS_PER_PAGE);
+  const paginatedReserves = useMemo(
+    () => filteredReserves.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE),
+    [filteredReserves, currentPage]
   );
 
   // Form state
@@ -291,23 +300,42 @@ export default function ReservesPage() {
       ) : filteredReserves.length === 0 && reserves.length > 0 ? (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-12 text-center">
           <p className="text-muted-foreground">Nenhuma reserva encontrada com a busca selecionada.</p>
-          <Button variant="outline" onClick={() => setSearchTerm('')} className="rounded-xl mt-3">Limpar busca</Button>
+          <Button variant="outline" onClick={() => { setSearchTerm(''); setCurrentPage(1); }} className="rounded-xl mt-3">Limpar busca</Button>
         </motion.div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredReserves.map(reserve => (
-            <ReserveCard
-              key={reserve.id}
-              reserve={reserve}
-              rules={rules}
-              transactions={reserveTransactions}
-              onDeposit={() => { setDepositTarget(reserve.id); setMoveAmount(''); setMoveDesc(''); }}
-              onWithdraw={() => { setWithdrawTarget(reserve.id); setMoveAmount(''); setMoveDesc(''); }}
-              onEdit={() => setShowRules(reserve.id)}
-              onDelete={async () => { await deleteReserve.mutateAsync(reserve.id); toast({ title: 'Reserva excluída' }); }}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {paginatedReserves.map(reserve => (
+              <ReserveCard
+                key={reserve.id}
+                reserve={reserve}
+                rules={rules}
+                transactions={reserveTransactions}
+                onDeposit={() => { setDepositTarget(reserve.id); setMoveAmount(''); setMoveDesc(''); }}
+                onWithdraw={() => { setWithdrawTarget(reserve.id); setMoveAmount(''); setMoveDesc(''); }}
+                onEdit={() => setShowRules(reserve.id)}
+                onDelete={async () => { await deleteReserve.mutateAsync(reserve.id); toast({ title: 'Reserva excluída' }); }}
+              />
+            ))}
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-center mt-6">
+              <Pagination>
+                <PaginationContent>
+                  <PaginationPrevious href="#" onClick={e => { e.preventDefault(); setCurrentPage(p => Math.max(1, p - 1)); }} />
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                    <PaginationLink key={page} href="#" onClick={e => { e.preventDefault(); setCurrentPage(page); }} isActive={page === currentPage}>
+                      {page}
+                    </PaginationLink>
+                  ))}
+                  <PaginationNext href="#" onClick={e => { e.preventDefault(); setCurrentPage(p => Math.min(totalPages, p + 1)); }} />
+                </PaginationContent>
+              </Pagination>
+            </div>
+          )}
+        </>
       )}
 
       {/* Create Sheet */}

@@ -40,6 +40,8 @@ export function useInvestments() {
       if (error) throw error;
       return data as Investment[];
     },
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
   const addInvestment = useMutation({

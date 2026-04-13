@@ -25,6 +25,8 @@ export function useWatchlists() {
       return data as Watchlist[];
     },
     enabled: !!user,
+    staleTime: 2 * 60 * 1000,     // 2 minutos
+    gcTime: 5 * 60 * 1000,         // 5 minutos
   });
 
   const addWatchlist = useMutation({

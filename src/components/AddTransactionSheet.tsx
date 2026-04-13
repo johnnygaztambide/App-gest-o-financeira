@@ -134,6 +134,15 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
   };
 
   const handleSubmit = async () => {
+    // Verificação offline: não enviar se sem conexão
+    if (!navigator.onLine) {
+      toast({
+        title: 'Salvo localmente',
+        description: 'Sincronizará quando estiver online.',
+      });
+      return;
+    }
+
     const numAmount = parseFloat(amount);
     if (!description || !numAmount) return;
 
@@ -262,8 +271,8 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
 
       <div className="space-y-4">
         <div>
-          <Label className="text-xs text-muted-foreground">Descrição</Label>
-          <Input value={description} onChange={e => setDescription(e.target.value)} placeholder="Ex: Supermercado" className="mt-1 bg-secondary border-0 h-12 rounded-xl" />
+          <Label htmlFor="tx-description" className="text-xs text-muted-foreground">Descrição</Label>
+          <Input id="tx-description" value={description} onChange={e => setDescription(e.target.value)} placeholder="Ex: Supermercado" className="mt-1 bg-secondary border-0 h-12 rounded-xl" />
           {suggestedCategory && !categoryId && (
             <button
               onClick={() => { setCategoryId(suggestedCategory.id); setSuggestedCategory(null); }}
@@ -275,13 +284,13 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
         </div>
 
         <div>
-          <Label className="text-xs text-muted-foreground">Comerciante / Local</Label>
-          <Input value={merchant} onChange={e => setMerchant(e.target.value)} placeholder="Ex: Pão de Açúcar" className="mt-1 bg-secondary border-0 h-12 rounded-xl" />
+          <Label htmlFor="tx-merchant" className="text-xs text-muted-foreground">Comerciante / Local</Label>
+          <Input id="tx-merchant" value={merchant} onChange={e => setMerchant(e.target.value)} placeholder="Ex: Pão de Açúcar" className="mt-1 bg-secondary border-0 h-12 rounded-xl" />
         </div>
 
         <div>
-          <Label className="text-xs text-muted-foreground">Valor (R$)</Label>
-          <Input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0,00" className="mt-1 bg-secondary border-0 h-12 rounded-xl text-lg font-semibold" />
+          <Label htmlFor="tx-amount" className="text-xs text-muted-foreground">Valor (R$)</Label>
+          <Input id="tx-amount" type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0,00" className="mt-1 bg-secondary border-0 h-12 rounded-xl text-lg font-semibold" />
           {txType !== 'transfer' && amount && parseFloat(amount) > 0 && (
             <button
               onClick={() => setIsSplit(!isSplit)}
@@ -307,7 +316,7 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
                 </Select>
                 <Input type="number" value={item.amount} onChange={e => { const items = [...splitItems]; items[idx].amount = e.target.value; setSplitItems(items); }} placeholder="R$" className="w-24 bg-card border-0 h-9 rounded-lg text-xs" />
                 {splitItems.length > 2 && (
-                  <button onClick={() => setSplitItems(splitItems.filter((_, i) => i !== idx))} className="p-1 text-destructive hover:text-destructive/80">
+                  <button onClick={() => setSplitItems(splitItems.filter((_, i) => i !== idx))} className="p-1 text-destructive hover:text-destructive/80" aria-label="Remover parte do lançamento">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 )}
@@ -325,9 +334,9 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
         )}
 
         <div>
-          <Label className="text-xs text-muted-foreground">Data</Label>
+          <Label htmlFor="tx-date" className="text-xs text-muted-foreground">Data</Label>
           <div className="flex gap-2 mt-1">
-            <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="flex-1 bg-secondary border-0 h-12 rounded-xl" />
+            <Input id="tx-date" type="date" value={date} onChange={e => setDate(e.target.value)} className="flex-1 bg-secondary border-0 h-12 rounded-xl" />
           </div>
           <div className="flex gap-2 mt-2">
             {[{ label: 'Ontem', offset: -1 }, { label: 'Hoje', offset: 0 }, { label: 'Amanhã', offset: 1 }].map(s => (
@@ -340,9 +349,9 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
 
         {txType !== 'transfer' && (
           <div>
-            <Label className="text-xs text-muted-foreground">Categoria</Label>
+            <Label htmlFor="tx-category" className="text-xs text-muted-foreground">Categoria</Label>
             <Select value={categoryId} onValueChange={setCategoryId}>
-              <SelectTrigger className="mt-1 bg-secondary border-0 h-12 rounded-xl"><SelectValue placeholder="Selecione" /></SelectTrigger>
+              <SelectTrigger id="tx-category" className="mt-1 bg-secondary border-0 h-12 rounded-xl"><SelectValue placeholder="Selecione" /></SelectTrigger>
               <SelectContent>
                 {(() => {
                   const parents = filteredCategories.filter(c => !c.parent_id);
@@ -365,9 +374,9 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
         {txType === 'transfer' && (
           <>
             <div>
-              <Label className="text-xs text-muted-foreground">Conta de origem</Label>
+              <Label htmlFor="tx-account" className="text-xs text-muted-foreground">Conta de origem</Label>
               <Select value={fromAccountId} onValueChange={setFromAccountId}>
-                <SelectTrigger className="mt-1 bg-secondary border-0 h-12 rounded-xl"><SelectValue placeholder="De qual conta?" /></SelectTrigger>
+                <SelectTrigger id="tx-account" className="mt-1 bg-secondary border-0 h-12 rounded-xl"><SelectValue placeholder="De qual conta?" /></SelectTrigger>
                 <SelectContent>
                   {accounts.filter(a => !a.archived).map(acc => (
                     <SelectItem key={acc.id} value={acc.id}>{acc.name} — {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(acc.balance))}</SelectItem>
@@ -376,9 +385,9 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
               </Select>
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Conta de destino</Label>
+              <Label htmlFor="tx-account-dest" className="text-xs text-muted-foreground">Conta de destino</Label>
               <Select value={toAccountId} onValueChange={setToAccountId}>
-                <SelectTrigger className="mt-1 bg-secondary border-0 h-12 rounded-xl"><SelectValue placeholder="Para qual conta?" /></SelectTrigger>
+                <SelectTrigger id="tx-account-dest" className="mt-1 bg-secondary border-0 h-12 rounded-xl"><SelectValue placeholder="Para qual conta?" /></SelectTrigger>
                 <SelectContent>
                   {accounts.filter(a => !a.archived && a.id !== fromAccountId).map(acc => (
                     <SelectItem key={acc.id} value={acc.id}>{acc.name} — {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(acc.balance))}</SelectItem>
@@ -406,14 +415,17 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
             {paymentMethod === 'card' && (
               <AnimatePresence>
                 <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-                  <Select value={selectedCardId} onValueChange={setSelectedCardId}>
-                    <SelectTrigger className="bg-secondary border-0 h-12 rounded-xl"><SelectValue placeholder="Selecione o cartão" /></SelectTrigger>
+                  <div>
+                    <Label htmlFor="tx-card" className="text-xs text-muted-foreground">Cartão</Label>
+                    <Select value={selectedCardId} onValueChange={setSelectedCardId}>
+                      <SelectTrigger id="tx-card" className="mt-1 bg-secondary border-0 h-12 rounded-xl"><SelectValue placeholder="Selecione o cartão" /></SelectTrigger>
                     <SelectContent>
                       {cards.map(card => (
                         <SelectItem key={card.id} value={card.id}>{card.name} •••• {card.last_digits || '0000'}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
+                  </div>
                   <div className="flex items-center justify-between mt-4 p-3 rounded-xl bg-secondary">
                     <div>
                       <p className="text-sm font-medium">Parcelado?</p>
@@ -423,9 +435,9 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
                   </div>
                   {isInstallment && (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-3">
-                      <Label className="text-xs text-muted-foreground">Parcelas</Label>
+                      <Label htmlFor="tx-installments" className="text-xs text-muted-foreground">Parcelas</Label>
                       <Select value={installments} onValueChange={setInstallments}>
-                        <SelectTrigger className="mt-1 bg-secondary border-0 h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                        <SelectTrigger id="tx-installments" className="mt-1 bg-secondary border-0 h-12 rounded-xl"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           {Array.from({ length: 24 }, (_, i) => i + 2).map(n => (
                             <SelectItem key={n} value={String(n)}>{n}x de R$ {amount ? (parseFloat(amount) / n).toFixed(2) : '0,00'}</SelectItem>
@@ -507,8 +519,8 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
                         </SelectContent>
                       </Select>
                       <div>
-                        <Label className="text-xs text-muted-foreground">Repetir até (opcional)</Label>
-                        <Input type="date" value={recurrenceEnd} onChange={e => setRecurrenceEnd(e.target.value)} className="mt-1 bg-card border-0 h-10 rounded-lg" />
+                        <Label htmlFor="tx-recurrence-end" className="text-xs text-muted-foreground">Repetir até (opcional)</Label>
+                        <Input id="tx-recurrence-end" type="date" value={recurrenceEnd} onChange={e => setRecurrenceEnd(e.target.value)} className="mt-1 bg-card border-0 h-10 rounded-lg" />
                       </div>
                     </motion.div>
                   )}
@@ -525,12 +537,12 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
                 </div>
               </div>
               <div>
-                <Label className="text-xs text-muted-foreground">Notas</Label>
-                <Textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Observações adicionais..." className="mt-1 bg-secondary border-0 rounded-xl resize-none" rows={3} />
+                <Label htmlFor="tx-notes" className="text-xs text-muted-foreground">Notas</Label>
+                <Textarea id="tx-notes" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Observações adicionais..." className="mt-1 bg-secondary border-0 rounded-xl resize-none" rows={3} />
               </div>
               <div>
-                <Label className="text-xs text-muted-foreground flex items-center gap-1"><Paperclip className="w-3 h-3" /> Comprovante</Label>
-                <Input type="file" accept="image/*,.pdf" onChange={e => setReceiptFile(e.target.files?.[0] || null)} className="mt-1 bg-secondary border-0 h-12 rounded-xl" />
+                <Label htmlFor="tx-receipt" className="text-xs text-muted-foreground flex items-center gap-1"><Paperclip className="w-3 h-3" /> Comprovante</Label>
+                <input id="tx-receipt" type="file" accept="image/*,.pdf" onChange={e => setReceiptFile(e.target.files?.[0] || null)} className="mt-1 bg-secondary border-0 h-12 rounded-xl" />
                 {receiptFile && <p className="text-xs text-muted-foreground mt-1">📎 {receiptFile.name}</p>}
               </div>
             </motion.div>

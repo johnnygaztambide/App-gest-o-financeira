@@ -44,6 +44,8 @@ export function useDashboardSummary(month: Date) {
       return data as DashboardSummary;
     },
     enabled: !!user,
+    staleTime: 30 * 1000,          // 30 segundos
+    gcTime: 5 * 60 * 1000,          // 5 minutos
   });
 
   return { data: query.data, isLoading: query.isLoading };
@@ -64,6 +66,8 @@ export function useMoneyFlow(month: Date) {
       return (data || []) as MoneyFlowItem[];
     },
     enabled: !!user,
+    staleTime: 30 * 1000,          // 30 segundos
+    gcTime: 5 * 60 * 1000,          // 5 minutos
   });
 
   return { data: query.data, isLoading: query.isLoading };
@@ -84,6 +88,8 @@ export function useCategoryComparison(month: Date) {
       return (data || []) as CategoryComparisonItem[];
     },
     enabled: !!user,
+    staleTime: 30 * 1000,          // 30 segundos
+    gcTime: 5 * 60 * 1000,          // 5 minutos
   });
 
   return { data: query.data, isLoading: query.isLoading };

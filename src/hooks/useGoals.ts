@@ -21,6 +21,8 @@ export function useGoals() {
       return data as Goal[];
     },
     enabled: !!user,
+    staleTime: 2 * 60 * 1000,     // 2 minutos
+    gcTime: 5 * 60 * 1000,         // 5 minutos
   });
 
   const addGoal = useMutation({

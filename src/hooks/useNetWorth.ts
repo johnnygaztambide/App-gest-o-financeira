@@ -37,6 +37,8 @@ export function useNetWorth() {
       return data as Liability[];
     },
     enabled: !!user,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
   const snapshotsQuery = useQuery({
@@ -47,6 +49,8 @@ export function useNetWorth() {
       return data as NetWorthSnapshot[];
     },
     enabled: !!user,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
   const addLiability = useMutation({

@@ -31,6 +31,8 @@ export function usePurchasePlans() {
       if (error) throw error;
       return data as PurchasePlan[];
     },
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
   const addPlan = useMutation({

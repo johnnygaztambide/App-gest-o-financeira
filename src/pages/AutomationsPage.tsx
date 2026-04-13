@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Zap, Plus, Trash2, Power, Clock, ChevronRight } from 'lucide-react';
+import { Zap, Plus, Trash2, Power, Clock, ChevronRight, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,8 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAutomations, Automation } from '@/hooks/useAutomations';
 import { useReserves } from '@/hooks/useReserves';
 import { useAccounts } from '@/hooks/useAccounts';
+import { useCategories } from '@/hooks/useCategories';
 import { useToast } from '@/hooks/use-toast';
 import { ResponsiveSheet } from '@/components/ui/responsive-sheet';
+import { getErrorMessage } from '@/lib/network-error';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { Json } from '@/integrations/supabase/types';
@@ -27,6 +29,7 @@ const ACTION_LABELS: Record<string, string> = {
   reserve_transfer: 'Transferir para reserva',
   notification: 'Lembrete / Alerta',
   create_transaction: 'Criar transação automática',
+  balance_below: 'Alertar saldo baixo',
 };
 
 const DAYS_OF_WEEK = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -65,9 +68,10 @@ function AutomationCard({ automation, onToggle, onDelete }: { automation: Automa
 }
 
 export default function AutomationsPage() {
-  const { automations, isLoading, addAutomation, deleteAutomation, toggleAutomation } = useAutomations();
+  const { automations, isLoading, isError, refetch, addAutomation, deleteAutomation, toggleAutomation } = useAutomations();
   const { reserves } = useReserves();
   const { accounts } = useAccounts();
+  const { categories } = useCategories();
   const { toast } = useToast();
 
   const [showWizard, setShowWizard] = useState(false);
@@ -104,6 +108,27 @@ export default function AutomationsPage() {
 
   if (isLoading) return <div className="space-y-4">{[1, 2, 3].map(i => <Skeleton key={i} className="h-28 rounded-2xl" />)}</div>;
 
+  if (isError) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <AlertTriangle className="w-8 h-8 text-destructive" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground">
+            Ops, algo deu errado ao carregar suas automações.
+          </h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            Não foi possível buscar seus dados. Verifique sua conexão e tente novamente.
+          </p>
+          <Button onClick={() => refetch()} variant="outline" className="rounded-xl gap-2">
+            <RefreshCw className="w-4 h-4" /> Tentar novamente
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -135,7 +160,14 @@ export default function AutomationsPage() {
         <div className="space-y-3">
           {automations.map(a => (
             <AutomationCard key={a.id} automation={a}
-              onToggle={() => toggleAutomation.mutateAsync({ id: a.id, enabled: !a.enabled })}
+              onToggle={async () => {
+                try {
+                  await toggleAutomation.mutateAsync({ id: a.id, enabled: !a.enabled });
+                  toast({ title: a.enabled ? 'Automação desativada' : 'Automação ativada', description: a.enabled ? 'A automação foi pausada.' : 'A automação está ativa.' });
+                } catch (e: unknown) {
+                  toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' });
+                }
+              }}
               onDelete={async () => { await deleteAutomation.mutateAsync(a.id); toast({ title: 'Automação excluída' }); }}
             />
           ))}
@@ -181,7 +213,23 @@ export default function AutomationsPage() {
                 </Select>
               )}
               {triggerType === 'balance_below' && (
-                <Input type="number" value={triggerValue} onChange={e => setTriggerValue(e.target.value)} placeholder="Valor mínimo (R$)" className="bg-secondary border-0 rounded-xl" />
+                <>
+                  <div className="space-y-1">
+                    <Label>Conta</Label>
+                    <Select value={actionConfig.account_id || ''} onValueChange={v => setActionConfig(c => ({ ...c, account_id: v }))}>
+                      <SelectTrigger className="bg-secondary border-0 rounded-xl"><SelectValue placeholder="Selecione a conta" /></SelectTrigger>
+                      <SelectContent>
+                        {accounts.map(a => (
+                          <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label>Valor mínimo (R$)</Label>
+                    <Input type="number" value={actionConfig.threshold || ''} onChange={e => setActionConfig(c => ({ ...c, threshold: Number(e.target.value) }))} placeholder="100" className="bg-secondary border-0 rounded-xl" />
+                  </div>
+                </>
               )}
               <Button onClick={() => setStep('action')} className="w-full rounded-xl" disabled={!name}>Próximo <ChevronRight className="w-4 h-4 ml-1" /></Button>
             </>
@@ -198,11 +246,15 @@ export default function AutomationsPage() {
                     <SelectItem value="notification">Lembrete / Alerta</SelectItem>
                     <SelectItem value="reserve_transfer">Transferir para reserva</SelectItem>
                     <SelectItem value="create_transaction">Criar transação automática</SelectItem>
+                    <SelectItem value="balance_below">Alertar saldo baixo</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               {actionType === 'notification' && (
-                <Input value={actionConfig.message || ''} onChange={e => setActionConfig(c => ({ ...c, message: e.target.value }))} placeholder="Mensagem do lembrete..." className="bg-secondary border-0 rounded-xl" />
+                <>
+                  <Input value={actionConfig.title || ''} onChange={e => setActionConfig(c => ({ ...c, title: e.target.value }))} placeholder="Título (opcional)" className="bg-secondary border-0 rounded-xl" />
+                  <Input value={actionConfig.message || ''} onChange={e => setActionConfig(c => ({ ...c, message: e.target.value }))} placeholder="Mensagem do lembrete..." className="bg-secondary border-0 rounded-xl" />
+                </>
               )}
               {actionType === 'reserve_transfer' && (
                 <>
@@ -219,9 +271,36 @@ export default function AutomationsPage() {
               )}
               {actionType === 'create_transaction' && (
                 <>
+                  <div className="space-y-1">
+                    <Label>Tipo</Label>
+                    <Select value={actionConfig.type || ''} onValueChange={v => setActionConfig(c => ({ ...c, type: v }))}>
+                      <SelectTrigger className="bg-secondary border-0 rounded-xl"><SelectValue placeholder="Tipo de transação" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="expense">Despesa</SelectItem>
+                        <SelectItem value="income">Receita</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                   <Input value={actionConfig.description || ''} onChange={e => setActionConfig(c => ({ ...c, description: e.target.value }))} placeholder="Descrição da transação" className="bg-secondary border-0 rounded-xl" />
                   <Input type="number" value={actionConfig.amount || ''} onChange={e => setActionConfig(c => ({ ...c, amount: e.target.value }))} placeholder="Valor (R$)" className="bg-secondary border-0 rounded-xl" />
+                  <div className="space-y-1">
+                    <Label>Categoria (opcional)</Label>
+                    <Select value={actionConfig.category_id || ''} onValueChange={v => setActionConfig(c => ({ ...c, category_id: v }))}>
+                      <SelectTrigger className="bg-secondary border-0 rounded-xl"><SelectValue placeholder="Categoria" /></SelectTrigger>
+                      <SelectContent>
+                        {categories.filter(c => c.type === 'expense').map(c => (
+                          <SelectItem key={c.id} value={c.id}>{c.icon} {c.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </>
+              )}
+              {actionType === 'balance_below' && (
+                <div className="space-y-1">
+                  <Label>Mensagem (opcional)</Label>
+                  <Input value={actionConfig.message || ''} onChange={e => setActionConfig(c => ({ ...c, message: e.target.value }))} placeholder="Seu saldo está baixo!" className="bg-secondary border-0 rounded-xl" />
+                </div>
               )}
               <div className="flex gap-2">
                 <Button onClick={() => setStep('trigger')} variant="outline" className="flex-1 rounded-xl">Voltar</Button>

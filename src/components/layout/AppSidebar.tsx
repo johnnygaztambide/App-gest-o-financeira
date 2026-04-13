@@ -1,11 +1,11 @@
 import {
   House, Wallet, Target, ChartBar, Receipt, CreditCard, ChartPieSlice, CalendarBlank,
   SquaresFour, Users, FileText, User, Monitor, Layout, Tag, ShieldCheck,
-  List, MagnifyingGlass, CaretLeft, CaretRight, SignOut, Gear
+  List, MagnifyingGlass, CaretLeft, CaretRight, SignOut, Gear, Database
 } from '@phosphor-icons/react';
 import {
   LogOut, HelpCircle, ArrowLeft, ArrowDownUp, CheckCircle2, Calculator, Settings,
-  ChevronsLeft, ChevronsRight, Search, TrendingUp
+  ChevronsLeft, ChevronsRight, Search, TrendingUp, Scale
 } from 'lucide-react';
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -56,6 +56,7 @@ const appSections: { label: string; items: NavItem[] }[] = [
       { title: "Orçamentos", url: "/budgets", icon: ChartPieSlice },
       { title: "Metas", url: "/goals", icon: Target },
       { title: "Calendário", url: "/calendar", icon: CalendarBlank },
+      { title: "Reconciliação", url: "/reconciliation", icon: Scale },
     ],
   },
 ];
@@ -86,6 +87,8 @@ const settingsSections = [
     items: [
       { title: "Categories", url: "/settings/categories", icon: Tag },
       { title: "Security", url: "/settings/security", icon: ShieldCheck },
+      { title: "Grupo Familiar", url: "/settings/family", icon: Users },
+      { title: "Backup", url: "/settings/backup", icon: Database },
     ],
   },
 ];

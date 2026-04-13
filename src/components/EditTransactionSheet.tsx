@@ -209,18 +209,18 @@ export const EditTransactionSheet = ({ open, onOpenChange, transaction }: Props)
 
         <div className="space-y-4">
           <div>
-            <Label className="text-xs text-muted-foreground">Descrição</Label>
-            <Input value={description} onChange={e => setDescription(e.target.value)} className="mt-1 bg-secondary border-0 h-12 rounded-xl" />
+            <Label htmlFor="edit-tx-description" className="text-xs text-muted-foreground">Descrição</Label>
+            <Input id="edit-tx-description" value={description} onChange={e => setDescription(e.target.value)} className="mt-1 bg-secondary border-0 h-12 rounded-xl" />
           </div>
 
           <div>
-            <Label className="text-xs text-muted-foreground">Comerciante / Local</Label>
-            <Input value={merchant} onChange={e => setMerchant(e.target.value)} placeholder="Ex: Pão de Açúcar" className="mt-1 bg-secondary border-0 h-12 rounded-xl" />
+            <Label htmlFor="edit-tx-merchant" className="text-xs text-muted-foreground">Comerciante / Local</Label>
+            <Input id="edit-tx-merchant" value={merchant} onChange={e => setMerchant(e.target.value)} placeholder="Ex: Pão de Açúcar" className="mt-1 bg-secondary border-0 h-12 rounded-xl" />
           </div>
 
           <div>
-            <Label className="text-xs text-muted-foreground">Valor (R$)</Label>
-            <Input type="number" value={amount} onChange={e => setAmount(e.target.value)} className="mt-1 bg-secondary border-0 h-12 rounded-xl text-lg font-semibold" />
+            <Label htmlFor="edit-tx-amount" className="text-xs text-muted-foreground">Valor (R$)</Label>
+            <Input id="edit-tx-amount" type="number" value={amount} onChange={e => setAmount(e.target.value)} className="mt-1 bg-secondary border-0 h-12 rounded-xl text-lg font-semibold" />
             {txType !== 'transfer' && !isInstallment && amount && parseFloat(amount) > 0 && (
               <button
                 onClick={() => setIsSplit(!isSplit)}
@@ -240,6 +240,7 @@ export const EditTransactionSheet = ({ open, onOpenChange, transaction }: Props)
                     value={item.description}
                     onChange={e => { const items = [...splitItems]; items[idx].description = e.target.value; setSplitItems(items); }}
                     placeholder={`Parte ${idx + 1}`}
+                    aria-label={`Descrição da parte ${idx + 1}`}
                     className="flex-1 bg-card border-0 h-9 rounded-lg text-xs"
                   />
                   <Select value={item.categoryId} onValueChange={v => { const items = [...splitItems]; items[idx].categoryId = v; setSplitItems(items); }}>
@@ -253,10 +254,11 @@ export const EditTransactionSheet = ({ open, onOpenChange, transaction }: Props)
                     value={item.amount}
                     onChange={e => { const items = [...splitItems]; items[idx].amount = e.target.value; setSplitItems(items); }}
                     placeholder="R$"
+                    aria-label={`Valor da parte ${idx + 1}`}
                     className="w-24 bg-card border-0 h-9 rounded-lg text-xs"
                   />
                   {splitItems.length > 2 && (
-                    <button onClick={() => setSplitItems(splitItems.filter((_, i) => i !== idx))} className="p-1 text-destructive hover:text-destructive/80">
+                    <button onClick={() => setSplitItems(splitItems.filter((_, i) => i !== idx))} className="p-1 text-destructive hover:text-destructive/80" aria-label="Remover parte do lançamento">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   )}
@@ -274,14 +276,14 @@ export const EditTransactionSheet = ({ open, onOpenChange, transaction }: Props)
           )}
 
           <div>
-            <Label className="text-xs text-muted-foreground">Data</Label>
-            <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="mt-1 bg-secondary border-0 h-12 rounded-xl" />
+            <Label htmlFor="edit-tx-date" className="text-xs text-muted-foreground">Data</Label>
+            <Input id="edit-tx-date" type="date" value={date} onChange={e => setDate(e.target.value)} className="mt-1 bg-secondary border-0 h-12 rounded-xl" />
           </div>
 
           <div>
-            <Label className="text-xs text-muted-foreground">Categoria</Label>
+            <Label htmlFor="edit-tx-category" className="text-xs text-muted-foreground">Categoria</Label>
             <Select value={categoryId} onValueChange={setCategoryId}>
-              <SelectTrigger className="mt-1 bg-secondary border-0 h-12 rounded-xl">
+              <SelectTrigger id="edit-tx-category" className="mt-1 bg-secondary border-0 h-12 rounded-xl">
                 <SelectValue placeholder="Selecione" />
               </SelectTrigger>
               <SelectContent>
@@ -314,9 +316,9 @@ export const EditTransactionSheet = ({ open, onOpenChange, transaction }: Props)
 
           {txType !== 'transfer' && (
             <div>
-              <Label className="text-xs text-muted-foreground">Conta</Label>
+              <Label htmlFor="edit-tx-account" className="text-xs text-muted-foreground">Conta</Label>
               <Select value={selectedAccountId} onValueChange={setSelectedAccountId}>
-                <SelectTrigger className="mt-1 bg-secondary border-0 h-12 rounded-xl">
+                <SelectTrigger id="edit-tx-account" className="mt-1 bg-secondary border-0 h-12 rounded-xl">
                   <SelectValue placeholder="Selecione" />
                 </SelectTrigger>
                 <SelectContent>
@@ -351,9 +353,9 @@ export const EditTransactionSheet = ({ open, onOpenChange, transaction }: Props)
 
           {txType === 'expense' && (
             <div>
-              <Label className="text-xs text-muted-foreground">Cartão</Label>
+              <Label htmlFor="edit-tx-card" className="text-xs text-muted-foreground">Cartão</Label>
               <Select value={selectedCardId} onValueChange={setSelectedCardId}>
-                <SelectTrigger className="mt-1 bg-secondary border-0 h-12 rounded-xl">
+                <SelectTrigger id="edit-tx-card" className="mt-1 bg-secondary border-0 h-12 rounded-xl">
                   <SelectValue placeholder="Nenhum" />
                 </SelectTrigger>
                 <SelectContent>
@@ -382,8 +384,8 @@ export const EditTransactionSheet = ({ open, onOpenChange, transaction }: Props)
           </div>
 
           <div>
-            <Label className="text-xs text-muted-foreground">Notas</Label>
-            <Textarea value={notes} onChange={e => setNotes(e.target.value)} className="mt-1 bg-secondary border-0 rounded-xl resize-none" rows={3} />
+            <Label htmlFor="edit-tx-notes" className="text-xs text-muted-foreground">Notas</Label>
+            <Textarea id="edit-tx-notes" value={notes} onChange={e => setNotes(e.target.value)} className="mt-1 bg-secondary border-0 rounded-xl resize-none" rows={3} />
           </div>
 
           {/* Receipt upload */}
@@ -394,7 +396,7 @@ export const EditTransactionSheet = ({ open, onOpenChange, transaction }: Props)
             {receiptUrl ? (
               <div className="mt-1 relative inline-block">
                 <img src={receiptUrl} alt="Comprovante" className="w-24 h-24 object-cover rounded-xl border" />
-                <button onClick={() => setReceiptUrl(null)} className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-0.5">
+                <button onClick={() => setReceiptUrl(null)} className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-0.5" aria-label="Remover comprovante">
                   <X className="w-3 h-3" />
                 </button>
               </div>

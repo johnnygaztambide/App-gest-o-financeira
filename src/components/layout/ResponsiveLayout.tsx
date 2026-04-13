@@ -1,5 +1,6 @@
 import { ReactNode, useState, useEffect } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from './AppSidebar';
 import { TopBar } from './TopBar';
@@ -16,7 +17,7 @@ interface Props {
 
 export const ResponsiveLayout = ({ children }: Props) => {
   const isMobile = useIsMobile();
-  const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const { isOffline } = useOnlineStatus();
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const navigate = useNavigate();
@@ -38,17 +39,6 @@ export const ResponsiveLayout = ({ children }: Props) => {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, []);
-
-  useEffect(() => {
-    const goOffline = () => setIsOffline(true);
-    const goOnline = () => setIsOffline(false);
-    window.addEventListener('offline', goOffline);
-    window.addEventListener('online', goOnline);
-    return () => {
-      window.removeEventListener('offline', goOffline);
-      window.removeEventListener('online', goOnline);
-    };
   }, []);
 
   const offlineBanner = isOffline ? (

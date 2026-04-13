@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Trash2, Users, DollarSign, Share2, CheckCircle, ChevronRight } from 'lucide-react';
+import { Plus, Trash2, Users, DollarSign, Share2, CheckCircle, ChevronRight, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useExpenseSplit, ExpenseGroup } from '@/hooks/useExpenseSplit';
 import { useToast } from '@/hooks/use-toast';
+import { getErrorMessage } from '@/lib/network-error';
 
 const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
@@ -46,7 +47,7 @@ function computeBalances(members: string[], splits: any[]) {
 }
 
 export default function SplitPage() {
-  const { groups, splits, isLoading, addGroup, deleteGroup, addSplit, deleteSplit, settleSplit } = useExpenseSplit();
+  const { groups, splits, isLoading, isError, refetch, addGroup, deleteGroup, addSplit, deleteSplit, settleSplit } = useExpenseSplit();
   const { toast } = useToast();
 
   const [selectedGroup, setSelectedGroup] = useState<ExpenseGroup | null>(null);
@@ -99,6 +100,27 @@ export default function SplitPage() {
   };
 
   if (isLoading) return <div className="p-6 space-y-4">{[1,2].map(i => <Skeleton key={i} className="h-32 w-full rounded-2xl" />)}</div>;
+
+  if (isError) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <AlertTriangle className="w-8 h-8 text-destructive" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground">
+            Ops, algo deu errado ao carregar divisão de despesas.
+          </h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            Não foi possível buscar seus dados. Verifique sua conexão e tente novamente.
+          </p>
+          <Button onClick={() => refetch()} variant="outline" className="rounded-xl gap-2">
+            <RefreshCw className="w-4 h-4" /> Tentar novamente
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-4xl mx-auto">
@@ -193,7 +215,14 @@ export default function SplitPage() {
                       <div className="flex items-center gap-2">
                         <span className="font-semibold">{fmt(Number(s.amount))}</span>
                         {!s.settled && (
-                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => settleSplit.mutate(s.id)}>
+                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={async () => {
+                            try {
+                              await settleSplit.mutateAsync(s.id);
+                              toast({ title: 'Despesa liquidada!', description: 'O pagamento foi confirmado.' });
+                            } catch (e: unknown) {
+                              toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' });
+                            }
+                          }}>
                             <CheckCircle className="h-3.5 w-3.5 text-emerald-500" />
                           </Button>
                         )}

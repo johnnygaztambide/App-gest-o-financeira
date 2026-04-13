@@ -63,6 +63,8 @@ export function useReserves() {
       return data as Reserve[];
     },
     enabled: !!user,
+    staleTime: 2 * 60 * 1000,     // 2 minutos
+    gcTime: 5 * 60 * 1000,         // 5 minutos
   });
 
   const rulesQuery = useQuery({
@@ -76,6 +78,8 @@ export function useReserves() {
       return data as ReserveRule[];
     },
     enabled: !!user,
+    staleTime: 2 * 60 * 1000,     // 2 minutos
+    gcTime: 5 * 60 * 1000,         // 5 minutos
   });
 
   const reserveTxQuery = useQuery({
@@ -89,6 +93,8 @@ export function useReserves() {
       return data as ReserveTransaction[];
     },
     enabled: !!user,
+    staleTime: 2 * 60 * 1000,     // 2 minutos
+    gcTime: 5 * 60 * 1000,         // 5 minutos
   });
 
   const addReserve = useMutation({

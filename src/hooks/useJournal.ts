@@ -31,6 +31,8 @@ export function useJournal() {
       return data as JournalEntry[];
     },
     enabled: !!user,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
   const addEntry = useMutation({

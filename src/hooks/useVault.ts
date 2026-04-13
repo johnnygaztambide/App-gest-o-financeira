@@ -30,6 +30,8 @@ export function useVault() {
       return data as VaultItem[];
     },
     enabled: !!user,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
   const addItem = useMutation({

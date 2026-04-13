@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { BookOpen, Plus, Trash2, Smile, Meh, Frown, Tag } from 'lucide-react';
+import { BookOpen, Plus, Trash2, Smile, Meh, Frown, Tag, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -58,7 +58,7 @@ function EntryCard({ entry, onEdit, onDelete }: { entry: JournalEntry; onEdit: (
 }
 
 export default function JournalPage() {
-  const { entries, isLoading, addEntry, updateEntry, deleteEntry } = useJournal();
+  const { entries, isLoading, isError, refetch, addEntry, updateEntry, deleteEntry } = useJournal();
   const { toast } = useToast();
 
   const [showEditor, setShowEditor] = useState(false);
@@ -102,6 +102,27 @@ export default function JournalPage() {
     .filter(e => filterTag === 'all' || (e.tags || []).includes(filterTag));
 
   if (isLoading) return <div className="space-y-4">{[1, 2, 3].map(i => <Skeleton key={i} className="h-36 rounded-2xl" />)}</div>;
+
+  if (isError) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <AlertTriangle className="w-8 h-8 text-destructive" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground">
+            Ops, algo deu errado ao carregar seu diário.
+          </h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            Não foi possível buscar seus dados. Verifique sua conexão e tente novamente.
+          </p>
+          <Button onClick={() => refetch()} variant="outline" className="rounded-xl gap-2">
+            <RefreshCw className="w-4 h-4" /> Tentar novamente
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

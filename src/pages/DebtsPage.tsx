@@ -9,9 +9,10 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Pagination, PaginationContent, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
+import { Progress } from '@/components/ui/progress';
 import { useDebts } from '@/hooks/useDebts';
 import { useToast } from '@/hooks/use-toast';
-import { Progress } from '@/components/ui/progress';
 
 const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
@@ -64,6 +65,8 @@ export default function DebtsPage() {
   // Filter states
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 10;
 
   const CATEGORY_OPTIONS: Record<string, string> = {
     all: 'Todas',
@@ -84,6 +87,18 @@ export default function DebtsPage() {
                (d.creditor && d.creditor.toLowerCase().includes(term))
       })
   }, [debts, categoryFilter, searchTerm]);
+
+  const sortedDebts = useMemo(() => {
+    return method === 'snowball'
+      ? [...filteredDebts].sort((a, b) => Number(a.balance) - Number(b.balance))
+      : [...filteredDebts].sort((a, b) => Number(b.monthly_rate) - Number(a.monthly_rate));
+  }, [filteredDebts, method]);
+
+  const totalPages = Math.ceil(sortedDebts.length / ITEMS_PER_PAGE);
+  const paginatedDebts = useMemo(
+    () => sortedDebts.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE),
+    [sortedDebts, currentPage]
+  );
 
   const totalDebt = filteredDebts.reduce((s, d) => s + Number(d.balance), 0);
   const totalMinimum = filteredDebts.reduce((s, d) => s + Number(d.minimum_payment), 0);
@@ -194,10 +209,10 @@ export default function DebtsPage() {
       <Card>
         <CardContent className="p-4 space-y-4">
           <div className="flex gap-2 flex-wrap">
-            <Button variant={method === 'snowball' ? 'default' : 'outline'} onClick={() => setMethod('snowball')} className="gap-2">
+            <Button variant={method === 'snowball' ? 'default' : 'outline'} onClick={() => { setMethod('snowball'); setCurrentPage(1); }} className="gap-2">
               <Snowflake className="h-4 w-4" /> Snowball (menor saldo primeiro)
             </Button>
-            <Button variant={method === 'avalanche' ? 'default' : 'outline'} onClick={() => setMethod('avalanche')} className="gap-2">
+            <Button variant={method === 'avalanche' ? 'default' : 'outline'} onClick={() => { setMethod('avalanche'); setCurrentPage(1); }} className="gap-2">
               <Zap className="h-4 w-4" /> Avalanche (maior juros primeiro)
             </Button>
           </div>
@@ -227,11 +242,8 @@ export default function DebtsPage() {
             <Button variant="outline" onClick={() => { setCategoryFilter('all'); setSearchTerm(''); }} className="mt-3">Limpar filtros</Button>
           </CardContent></Card>
         )}
-        {filteredDebts.map((d, i) => {
-          const methodOrder = method === 'snowball'
-            ? [...filteredDebts].sort((a, b) => Number(a.balance) - Number(b.balance))
-            : [...filteredDebts].sort((a, b) => Number(b.monthly_rate) - Number(a.monthly_rate));
-          const priority = methodOrder.findIndex(x => x.id === d.id) + 1;
+        {paginatedDebts.map((d, i) => {
+          const priority = (currentPage - 1) * ITEMS_PER_PAGE + i + 1;
           return (
             <motion.div key={d.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }}>
               <Card className="border-0 bg-muted/40">
@@ -267,6 +279,23 @@ export default function DebtsPage() {
           );
         })}
       </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center mt-6">
+          <Pagination>
+            <PaginationContent>
+              <PaginationPrevious href="#" onClick={e => { e.preventDefault(); setCurrentPage(p => Math.max(1, p - 1)); }} />
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                <PaginationLink key={page} href="#" onClick={e => { e.preventDefault(); setCurrentPage(page); }} isActive={page === currentPage}>
+                  {page}
+                </PaginationLink>
+              ))}
+              <PaginationNext href="#" onClick={e => { e.preventDefault(); setCurrentPage(p => Math.min(totalPages, p + 1)); }} />
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
     </div>
   );
 }

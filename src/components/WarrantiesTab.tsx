@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { ShieldCheck, ShieldAlert, ShieldX, Plus, Trash2, Clock } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, ShieldX, Plus, Trash2, Clock, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,15 +21,21 @@ const STATUS_CONFIG = {
 };
 
 export function WarrantiesTab() {
-  const { warranties, isLoading, addWarranty, deleteWarranty, expiringSoon, expired } = useWarranties();
+  const { warranties, isLoading, addWarranty, updateWarranty, deleteWarranty, expiringSoon, expired } = useWarranties();
   const { toast } = useToast();
   const [showSheet, setShowSheet] = useState(false);
+  const [editing, setEditing] = useState<Warranty | null>(null);
   const [form, setForm] = useState({ name: '', type: 'warranty' as 'warranty' | 'insurance', provider: '', amount: '', purchase_date: '', expiry_date: '', notes: '', color: '#00FF7F' });
 
+  const defaultForm = { name: '', type: 'warranty' as const, provider: '', amount: '', purchase_date: '', expiry_date: '', notes: '', color: '#00FF7F' };
+
   const handleSave = async () => {
-    if (!form.name || !form.expiry_date) return;
+    if (!form.name || !form.expiry_date) {
+      toast({ title: 'Campos obrigatórios', description: 'Preencha nome e data de vencimento.', variant: 'destructive' });
+      return;
+    }
     try {
-      await addWarranty.mutateAsync({
+      const payload = {
         name: form.name,
         type: form.type,
         provider: form.provider || null,
@@ -39,11 +45,49 @@ export function WarrantiesTab() {
         notes: form.notes || null,
         color: form.color,
         linked_vault_id: null,
-      });
-      setForm({ name: '', type: 'warranty', provider: '', amount: '', purchase_date: '', expiry_date: '', notes: '', color: '#00FF7F' });
+      };
+      if (editing) {
+        await updateWarranty.mutateAsync({ id: editing.id, ...payload });
+      } else {
+        await addWarranty.mutateAsync(payload);
+      }
+      setForm(defaultForm);
+      setEditing(null);
       setShowSheet(false);
-      toast({ title: 'Garantia registrada!' });
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+      toast({ title: editing ? 'Garantia atualizada!' : 'Garantia registrada!' });
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : 'Erro desconhecido';
+      toast({ title: 'Erro', description: msg, variant: 'destructive' });
+    }
+  };
+
+  const handleEdit = (w: Warranty) => {
+    setEditing(w);
+    setForm({
+      name: w.name,
+      type: w.type as 'warranty' | 'insurance',
+      provider: w.provider || '',
+      amount: String(w.amount),
+      purchase_date: w.purchase_date || '',
+      expiry_date: w.expiry_date,
+      notes: w.notes || '',
+      color: w.color,
+    });
+    setShowSheet(true);
+  };
+
+  const handleDelete = (id: string) => {
+    if (confirm('Tem certeza que deseja excluir esta garantia?')) {
+      deleteWarranty.mutate(id);
+    }
+  };
+
+  const handleOpenChange = (open: boolean) => {
+    setShowSheet(open);
+    if (!open) {
+      setEditing(null);
+      setForm(defaultForm);
+    }
   };
 
   if (isLoading) return <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-20 rounded-2xl" />)}</div>;
@@ -59,9 +103,9 @@ export function WarrantiesTab() {
         </div>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">{warranties.length} item{warranties.length !== 1 ? 's' : ''}</p>
-        <Button size="sm" className="rounded-xl" onClick={() => setShowSheet(true)}>
+        <Button size="sm" className="rounded-xl" onClick={() => handleOpenChange(true)}>
           <Plus className="w-4 h-4 mr-1" /> Adicionar
         </Button>
       </div>
@@ -71,7 +115,7 @@ export function WarrantiesTab() {
           <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4 text-3xl">🛡️</div>
           <h3 className="font-semibold mb-1">Nenhuma garantia registrada</h3>
           <p className="text-sm text-muted-foreground mb-4">Registre garantias e seguros para não perder prazos importantes</p>
-          <Button className="rounded-xl" onClick={() => setShowSheet(true)}><Plus className="w-4 h-4 mr-1.5" /> Adicionar</Button>
+          <Button className="rounded-xl" onClick={() => handleOpenChange(true)}><Plus className="w-4 h-4 mr-1.5" /> Adicionar</Button>
         </div>
       ) : (
         <div className="space-y-3">
@@ -105,9 +149,14 @@ export function WarrantiesTab() {
                       </p>
                       <p className="text-xs text-muted-foreground">{format(new Date(w.expiry_date + 'T00:00:00'), 'dd/MM/yyyy')}</p>
                     </div>
-                    <button onClick={() => deleteWarranty.mutate(w.id)} className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button onClick={() => handleEdit(w)} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button onClick={() => handleDelete(w.id)} className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </motion.div>
@@ -116,7 +165,7 @@ export function WarrantiesTab() {
         </div>
       )}
 
-      <ResponsiveSheet open={showSheet} onOpenChange={setShowSheet} title="Nova Garantia / Seguro">
+      <ResponsiveSheet open={showSheet} onOpenChange={handleOpenChange} title={editing ? 'Editar Garantia / Seguro' : 'Nova Garantia / Seguro'}>
         <div className="space-y-4">
           <div>
             <Label className="text-xs text-muted-foreground">Nome</Label>
@@ -124,7 +173,7 @@ export function WarrantiesTab() {
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">Tipo</Label>
-            <Select value={form.type} onValueChange={v => setForm(f => ({ ...f, type: v as any }))}>
+            <Select value={form.type} onValueChange={v => setForm(f => ({ ...f, type: v as 'warranty' | 'insurance' }))}>
               <SelectTrigger className="mt-1 bg-secondary border-0 rounded-xl"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="warranty">Garantia de Produto</SelectItem>
@@ -132,7 +181,7 @@ export function WarrantiesTab() {
               </SelectContent>
             </Select>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Label className="text-xs text-muted-foreground">Fornecedor</Label>
               <Input value={form.provider} onChange={e => setForm(f => ({ ...f, provider: e.target.value }))} placeholder="Ex: Dell" className="mt-1 bg-secondary border-0 rounded-xl" />
@@ -142,7 +191,7 @@ export function WarrantiesTab() {
               <Input value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} type="number" placeholder="0,00" className="mt-1 bg-secondary border-0 rounded-xl" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Label className="text-xs text-muted-foreground">Data de Compra</Label>
               <Input value={form.purchase_date} onChange={e => setForm(f => ({ ...f, purchase_date: e.target.value }))} type="date" className="mt-1 bg-secondary border-0 rounded-xl" />
@@ -157,7 +206,7 @@ export function WarrantiesTab() {
             <Input value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Informações extras..." className="mt-1 bg-secondary border-0 rounded-xl" />
           </div>
           <Button onClick={handleSave} className="w-full rounded-xl" disabled={!form.name || !form.expiry_date}>
-            Salvar
+            {editing ? 'Salvar Alterações' : 'Salvar'}
           </Button>
         </div>
       </ResponsiveSheet>

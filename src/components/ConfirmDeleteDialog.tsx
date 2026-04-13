@@ -27,7 +27,7 @@ export const ConfirmDeleteDialog = ({
   isPending = false,
 }: Props) => (
   <AlertDialog open={open} onOpenChange={onOpenChange}>
-    <AlertDialogContent className="rounded-2xl">
+    <AlertDialogContent className="rounded-2xl animate-in fade-in zoom-in-95 duration-200">
       <AlertDialogHeader>
         <AlertDialogTitle>{title}</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>

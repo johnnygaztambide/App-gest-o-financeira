@@ -41,6 +41,8 @@ export function useWarranties() {
       if (error) throw error;
       return data as Warranty[];
     },
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
   const addWarranty = useMutation({

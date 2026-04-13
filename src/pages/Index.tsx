@@ -6,13 +6,16 @@ import { useFinance } from '@/contexts/FinanceContext';
 import { useCategories } from '@/hooks/useCategories';
 import { MonthSelector } from '@/components/MonthSelector';
 import { useDashboardSummary, useMoneyFlow, useCategoryComparison } from '@/hooks/useDashboard';
+import { useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { motion } from 'framer-motion';
 import {
   ArrowUpRight, Plus,
   TrendingUp, TrendingDown,
   ChevronRight,
 } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -39,6 +42,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'];
 
 const Dashboard = () => {
   const { currentMonth } = useFinance();
+  const { user } = useAuth();
   const { accounts, isLoading: accLoading } = useAccounts();
   const { transactions, allTransactions, isLoading: txLoading } = useTransactions(currentMonth);
   const { goals } = useGoals();
@@ -46,8 +50,104 @@ const Dashboard = () => {
   const { profile } = useProfile();
   const [showAdd, setShowAdd] = useState(false);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const showValues = !(profile?.hide_values);
+
+  // Prefetch inteligente: dados que o Dashboard NÃO carrega mas páginas frequentes usam
+  useEffect(() => {
+    if (!user?.id) return;
+
+    const month = currentMonth.getMonth() + 1;
+    const year = currentMonth.getFullYear();
+
+    // Prefetch budgets (staleTime: 1 min)
+    queryClient.prefetchQuery({
+      queryKey: ['budgets', user.id, month, year],
+      queryFn: async () => {
+        const { data, error } = await supabase
+          .from('budgets')
+          .select('*, categories(name, icon, color)')
+          .eq('user_id', user.id)
+          .eq('month', month)
+          .eq('year', year);
+        if (error) throw error;
+        return data;
+      },
+      staleTime: 60_000,
+    });
+
+    // Prefetch cards (staleTime: 2 min)
+    queryClient.prefetchQuery({
+      queryKey: ['credit_cards', user.id],
+      queryFn: async () => {
+        const { data, error } = await supabase
+          .from('credit_cards')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('sort_order');
+        if (error) throw error;
+        return data;
+      },
+      staleTime: 120_000,
+    });
+
+    // Prefetch subscriptions (staleTime: 5 min)
+    queryClient.prefetchQuery({
+      queryKey: ['subscriptions', user.id],
+      queryFn: async () => {
+        const { data, error } = await supabase
+          .from('subscriptions')
+          .select('*')
+          .eq('user_id', user.id);
+        if (error) throw error;
+        return data;
+      },
+      staleTime: 300_000,
+    });
+
+    // Prefetch reserves (staleTime: 2 min)
+    queryClient.prefetchQuery({
+      queryKey: ['reserves', user.id],
+      queryFn: async () => {
+        const { data, error } = await supabase
+          .from('reserves')
+          .select('*')
+          .eq('user_id', user.id);
+        if (error) throw error;
+        return data;
+      },
+      staleTime: 120_000,
+    });
+
+    // Prefetch automations (staleTime: 2 min)
+    queryClient.prefetchQuery({
+      queryKey: ['automations', user.id],
+      queryFn: async () => {
+        const { data, error } = await supabase
+          .from('automations')
+          .select('*')
+          .eq('user_id', user.id);
+        if (error) throw error;
+        return data;
+      },
+      staleTime: 120_000,
+    });
+
+    // Prefetch transaction_rules (staleTime: 5 min)
+    queryClient.prefetchQuery({
+      queryKey: ['transaction_rules', user.id],
+      queryFn: async () => {
+        const { data, error } = await supabase
+          .from('transaction_rules')
+          .select('*, categories(name, icon, color)')
+          .eq('user_id', user.id);
+        if (error) throw error;
+        return data;
+      },
+      staleTime: 300_000,
+    });
+  }, [user?.id, currentMonth.getMonth(), currentMonth.getFullYear()]);
 
   const { data: summary, isLoading: summaryLoading } = useDashboardSummary(currentMonth);
   const { data: flowData, isLoading: flowLoading } = useMoneyFlow(currentMonth);

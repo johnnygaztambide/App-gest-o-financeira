@@ -19,12 +19,16 @@ import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
 import { GoalCard } from '@/components/GoalCard';
 import { GoalsSummary } from '@/components/GoalsSummary';
 import { GoalsChart } from '@/components/GoalsChart';
 
 const formatCurrency = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+
+const ITEMS_PER_PAGE = 20;
+const SORT_LABELS: Record<string, string> = { name: 'Nome A-Z', date: 'Data limite', amount: 'Valor' };
 
 // Compute goal status from data
 type GoalStatus = 'not_started' | 'in_progress' | 'finished' | 'cancelled';
@@ -72,6 +76,7 @@ const GoalsPage = () => {
   // Filters
   const [statusFilter, setStatusFilter] = useState<GoalStatus | 'all'>('all');
   const [sortBy, setSortBy] = useState<'name' | 'date' | 'amount'>('name');
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Computed
   const goalsWithStatus = useMemo(() => {
@@ -92,6 +97,12 @@ const GoalsPage = () => {
 
     return filtered;
   }, [goalsWithStatus, statusFilter, sortBy]);
+
+  const totalPages = Math.ceil(filteredGoals.length / ITEMS_PER_PAGE);
+  const paginatedGoals = useMemo(
+    () => filteredGoals.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE),
+    [filteredGoals, currentPage]
+  );
 
   // Status counts
   const statusCounts = useMemo(() => {
@@ -333,9 +344,9 @@ const GoalsPage = () => {
             </button>
 
             {/* Sort by - pill */}
-            <Select value={sortBy} onValueChange={(v) => setSortBy(v as typeof sortBy)}>
+            <Select value={sortBy} onValueChange={(v) => { setSortBy(v as typeof sortBy); setCurrentPage(1); }}>
               <SelectTrigger className="flex items-center justify-center h-10 px-4 rounded-full border border-border bg-card hover:bg-muted transition-colors w-auto shadow-none focus:ring-0">
-                <span className="text-xs font-medium text-foreground">Sort by: Name A-Z</span>
+                <SelectValue>{SORT_LABELS[sortBy]}</SelectValue>
                 <ChevronDown className="w-3.5 h-3.5 ml-1 text-muted-foreground" />
               </SelectTrigger>
               <SelectContent>
@@ -425,7 +436,7 @@ const GoalsPage = () => {
           </motion.div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {filteredGoals.map((goal, i) => (
+            {paginatedGoals.map((goal, i) => (
               <GoalCard
                 key={goal.id}
                 goal={goal as any}
@@ -436,6 +447,23 @@ const GoalsPage = () => {
                 index={i}
               />
             ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center mt-6">
+            <Pagination>
+              <PaginationContent>
+                <PaginationPrevious href="#" onClick={e => { e.preventDefault(); setCurrentPage(p => Math.max(1, p - 1)); }} />
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                  <PaginationLink key={page} href="#" onClick={e => { e.preventDefault(); setCurrentPage(page); }} isActive={page === currentPage}>
+                    {page}
+                  </PaginationLink>
+                ))}
+                <PaginationNext href="#" onClick={e => { e.preventDefault(); setCurrentPage(p => Math.min(totalPages, p + 1)); }} />
+              </PaginationContent>
+            </Pagination>
           </div>
         )}
 
@@ -471,7 +499,7 @@ const GoalsPage = () => {
         </div>
 
         <div className="space-y-4">
-          {goals.map((goal, i) => {
+          {paginatedGoals.map((goal, i) => {
             const pct = Number(goal.target_amount) > 0
               ? Math.min((Number(goal.current_amount) / Number(goal.target_amount)) * 100, 100)
               : 0;

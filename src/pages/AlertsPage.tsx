@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Trash2, Bell, BellOff, Zap, TrendingDown, DollarSign, Target, Search, Filter } from 'lucide-react';
+import { Plus, Trash2, Bell, BellOff, Zap, TrendingDown, DollarSign, Target, Search, Filter, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -14,6 +14,7 @@ import { useSmartAlerts } from '@/hooks/useSmartAlerts';
 import { useCategories } from '@/hooks/useCategories';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useToast } from '@/hooks/use-toast';
+import { getErrorMessage } from '@/lib/network-error';
 
 const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
@@ -25,7 +26,7 @@ const ALERT_TYPES = [
 ];
 
 export default function AlertsPage() {
-  const { alerts, isLoading, addAlert, updateAlert, deleteAlert } = useSmartAlerts();
+  const { alerts, isLoading, isError, refetch, addAlert, updateAlert, deleteAlert } = useSmartAlerts();
   const { categories } = useCategories();
   const { accounts } = useAccounts();
   const { toast } = useToast();
@@ -80,6 +81,27 @@ export default function AlertsPage() {
   const getTypeInfo = (type: string) => ALERT_TYPES.find(t => t.value === type);
 
   if (isLoading) return <div className="p-6 space-y-4">{[1,2,3].map(i => <Skeleton key={i} className="h-20 w-full rounded-2xl" />)}</div>;
+
+  if (isError) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <AlertTriangle className="w-8 h-8 text-destructive" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground">
+            Ops, algo deu errado ao carregar seus alertas.
+          </h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            Não foi possível buscar seus dados. Verifique sua conexão e tente novamente.
+          </p>
+          <Button onClick={() => refetch()} variant="outline" className="rounded-xl gap-2">
+            <RefreshCw className="w-4 h-4" /> Tentar novamente
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-3xl mx-auto">
@@ -178,7 +200,14 @@ export default function AlertsPage() {
                     )}
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
-                    <Switch checked={alert.enabled} onCheckedChange={v => updateAlert.mutate({ id: alert.id, enabled: v })} />
+                    <Switch checked={alert.enabled} onCheckedChange={async (v) => {
+                      try {
+                        await updateAlert.mutateAsync({ id: alert.id, enabled: v });
+                        toast({ title: v ? 'Alerta ativado' : 'Alerta desativado' });
+                      } catch (e: unknown) {
+                        toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' });
+                      }
+                    }} />
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => deleteAlert.mutate(alert.id)}>
                       <Trash2 className="h-3.5 w-3.5 text-destructive" />
                     </Button>

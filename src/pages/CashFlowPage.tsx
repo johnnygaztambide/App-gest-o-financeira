@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { TrendingUp, TrendingDown, AlertTriangle, Calendar } from 'lucide-react';
+import { TrendingUp, TrendingDown, AlertTriangle, Calendar, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -56,8 +56,8 @@ function generateForecast(accounts: any[], allTransactions: any[], horizon: numb
 }
 
 export default function CashFlowPage() {
-  const { allTransactions, isLoading } = useTransactions();
-  const { accounts } = useAccounts();
+  const { allTransactions, isLoading, isError: txError, refetch: txRefetch } = useTransactions();
+  const { accounts, isError: accError, refetch: accRefetch } = useAccounts();
   const [horizon, setHorizon] = useState<'30' | '60' | '90'>('30');
   const [accountId, setAccountId] = useState<string>('all');
 
@@ -76,8 +76,29 @@ export default function CashFlowPage() {
 
   if (isLoading) return <div className="p-6 space-y-4">{[1,2,3].map(i => <Skeleton key={i} className="h-32 w-full rounded-2xl" />)}</div>;
 
+  if (txError || accError) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <AlertTriangle className="w-8 h-8 text-destructive" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground">
+            Ops, algo deu errado ao carregar o fluxo de caixa.
+          </h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            Não foi possível buscar seus dados. Verifique sua conexão e tente novamente.
+          </p>
+          <Button onClick={() => { txRefetch(); accRefetch(); }} variant="outline" className="rounded-xl gap-2">
+            <RefreshCw className="w-4 h-4" /> Tentar novamente
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-5xl mx-auto">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="p-4 md:p-6 space-y-6 max-w-5xl mx-auto">
       <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold font-display">Fluxo de Caixa Projetado</h1>
@@ -125,19 +146,19 @@ export default function CashFlowPage() {
 
       {/* Summary cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <Card className="border-0 bg-muted/40">
+        <Card className="border-0 bg-muted/40 transition-shadow hover:shadow-md">
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Saldo atual</p>
             <p className="text-xl font-bold text-primary">{fmt(forecast[0]?.saldo ?? 0)}</p>
           </CardContent>
         </Card>
-        <Card className={`border-0 ${minBalance < 0 ? 'bg-destructive/10' : 'bg-muted/40'}`}>
+        <Card className={`border-0 transition-shadow hover:shadow-md ${minBalance < 0 ? 'bg-destructive/10' : 'bg-muted/40'}`}>
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Saldo mínimo projetado</p>
             <p className={`text-xl font-bold ${minBalance < 0 ? 'text-destructive' : 'text-foreground'}`}>{fmt(minBalance)}</p>
           </CardContent>
         </Card>
-        <Card className="border-0 bg-muted/40">
+        <Card className="border-0 bg-muted/40 transition-shadow hover:shadow-md">
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Saldo em {horizon} dias</p>
             <p className="text-xl font-bold">{fmt(forecast[forecast.length - 1]?.saldo ?? 0)}</p>
@@ -194,6 +215,6 @@ export default function CashFlowPage() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </motion.div>
   );
 }

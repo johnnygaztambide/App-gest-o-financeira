@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ResponsiveSheet } from '@/components/ui/responsive-sheet';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Card, CardContent } from '@/components/ui/card';
 import { useState, useRef, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useFinance } from '@/contexts/FinanceContext';
@@ -27,6 +28,58 @@ import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 
 const formatCurrency = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+
+// Budget templates
+const BUDGET_TEMPLATES = {
+  conservative: {
+    name: 'Conservador',
+    description: 'Prioriza segurança e reserva financeira',
+    distribution: {
+      'Moradia': 25,
+      'Alimentação': 20,
+      'Transporte': 10,
+      'Saúde': 8,
+      'Educação': 7,
+      'Lazer': 5,
+      'Compras': 5,
+      'Assinaturas': 3,
+      'Outros': 2,
+      'Reserva de Emergência': 15,
+    },
+  },
+  moderate: {
+    name: 'Moderado',
+    description: 'Equilíbrio entre gastos e investimentos',
+    distribution: {
+      'Moradia': 25,
+      'Alimentação': 15,
+      'Transporte': 12,
+      'Saúde': 6,
+      'Educação': 8,
+      'Lazer': 10,
+      'Compras': 8,
+      'Assinaturas': 5,
+      'Outros': 3,
+      'Reserva de Emergência': 8,
+    },
+  },
+  aggressive: {
+    name: 'Agressivo',
+    description: 'Maximiza investimentos e lazer',
+    distribution: {
+      'Moradia': 20,
+      'Alimentação': 12,
+      'Transporte': 8,
+      'Saúde': 5,
+      'Educação': 10,
+      'Lazer': 15,
+      'Compras': 10,
+      'Assinaturas': 5,
+      'Outros': 5,
+      'Reserva de Emergência': 10,
+    },
+  },
+} as const;
 
 // SVG circular progress ring
 const CircularProgress = ({ pct, size = 80, stroke = 6, color = '#00FF7F' }: { pct: number; size?: number; stroke?: number; color?: string }) => {
@@ -77,6 +130,12 @@ const BudgetsPage = () => {
 
   // Filters
   const [statusFilter, setStatusFilter] = useState<'all' | 'on_track' | 'attention'>('all');
+
+  // Template states
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [applyingTemplate, setApplyingTemplate] = useState(false);
+
+  const { monthlyIncome } = useFinance();
 
   const expenseCategories = categories.filter(c => c.type === 'expense');
 
@@ -205,6 +264,53 @@ const BudgetsPage = () => {
     finally { setCopyingNext(false); }
   };
 
+  // Apply budget template
+  const applyTemplate = async (templateKey: 'conservative' | 'moderate' | 'aggressive') => {
+    const template = BUDGET_TEMPLATES[templateKey];
+    const income = monthlyIncome || 0;
+
+    if (income <= 0) {
+      toast({ title: 'Sem receita', description: 'Informe sua receita mensal primeiro.', variant: 'destructive' });
+      return;
+    }
+
+    setApplyingTemplate(true);
+    let created = 0;
+    let errors = 0;
+
+    const currentMonthNum = currentMonth.getMonth() + 1;
+    const currentYearNum = currentMonth.getFullYear();
+
+    for (const [catName, pct] of Object.entries(template.distribution)) {
+      const cat = expenseCategories.find(c => c.name === catName);
+      if (!cat) continue;
+
+      const exists = budgets.some((b: any) => b.category_id === cat.id);
+      if (exists) continue;
+
+      const amount = Math.round((income * pct) / 100);
+
+      try {
+        await addBudget.mutateAsync({
+          category_id: cat.id,
+          month: currentMonthNum,
+          year: currentYearNum,
+          planned_amount: amount,
+        });
+        created++;
+      } catch {
+        errors++;
+      }
+    }
+
+    setApplyingTemplate(false);
+    setShowTemplates(false);
+    toast({
+      title: 'Template aplicado!',
+      description: `${created} orçamento(s) criado(s). ${errors} erro(s).`,
+    });
+  };
+
   const handleMoveBalance = async () => {
     if (!moveFrom || !moveTo || !moveAmount || moveFrom === moveTo) return;
     const val = parseFloat(moveAmount); if (isNaN(val) || val <= 0) return;
@@ -318,6 +424,40 @@ const BudgetsPage = () => {
         description="Do you want to delete this budget? This action cannot be undone."
         isPending={deleteBudget.isPending}
       />
+
+      {/* Template dialog */}
+      <Dialog open={showTemplates} onOpenChange={setShowTemplates}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Escolher Template de Orçamento</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Distribua sua receita automaticamente por categoria. Receita base: {formatCurrency(monthlyIncome || 0)}
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {(Object.entries(BUDGET_TEMPLATES) as [string, typeof BUDGET_TEMPLATES.conservative][]).map(([key, t]) => (
+              <Card key={key} className="cursor-pointer hover:border-primary transition-colors" onClick={() => !applyingTemplate && applyTemplate(key as any)}>
+                <CardContent className="p-4 space-y-3">
+                  <h4 className="font-bold">{t.name}</h4>
+                  <p className="text-xs text-muted-foreground">{t.description}</p>
+                  <div className="space-y-1">
+                    {Object.entries(t.distribution).map(([cat, pct]) => (
+                      <div key={cat} className="flex justify-between text-xs">
+                        <span>{cat}</span>
+                        <span className="font-medium">{pct}%</span>
+                      </div>
+                    ))}
+                  </div>
+                  {applyingTemplate && <p className="text-xs text-primary">Aplicando...</p>}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <Button variant="outline" onClick={() => setShowTemplates(false)} className="w-full mt-2" disabled={applyingTemplate}>
+            Cancelar
+          </Button>
+        </DialogContent>
+      </Dialog>
     </>
   );
 
@@ -364,10 +504,15 @@ const BudgetsPage = () => {
               </button>
             </div>
 
-            {/* Botão Add new budget no canto superior direito */}
-            <Button onClick={() => setShowAdd(true)} className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl gap-2 px-4">
-              <Plus className="w-4 h-4" /> Add new budget
-            </Button>
+            {/* Botões no canto superior direito */}
+            <div className="flex items-center gap-2">
+              <Button variant="outline" className="gap-2" onClick={() => setShowTemplates(true)}>
+                <Sparkles className="w-4 h-4" /> Usar Template
+              </Button>
+              <Button onClick={() => setShowAdd(true)} className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl gap-2 px-4">
+                <Plus className="w-4 h-4" /> Add new budget
+              </Button>
+            </div>
           </div>
 
           {/* Items count */}
@@ -622,6 +767,9 @@ const BudgetsPage = () => {
                 <ArrowRightLeft className="w-3.5 h-3.5" /> Move
               </Button>
             )}
+            <Button variant="outline" size="sm" className="rounded-xl gap-1.5 text-xs" onClick={() => setShowTemplates(true)}>
+              <Sparkles className="w-3.5 h-3.5" /> Template
+            </Button>
             <Button onClick={handleCopyFromPrevious} disabled={copying} size="sm" variant="outline" className="rounded-xl gap-1.5 text-xs">
               <CopyPlus className="w-3.5 h-3.5" /> {copying ? 'Copying...' : 'Copy Previous'}
             </Button>

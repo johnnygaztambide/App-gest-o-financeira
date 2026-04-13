@@ -1,7 +1,9 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { queryClient, persister } from "@/lib/query-client";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { AdminGuard } from "@/components/admin/AdminGuard";
@@ -48,12 +50,18 @@ const AlertsPage = lazy(() => import("./pages/AlertsPage"));
 const SubscriptionsPage = lazy(() => import("./pages/SubscriptionsPage"));
 const MonthlyDigestPage = lazy(() => import("./pages/MonthlyDigestPage"));
 const InvestmentsPage = lazy(() => import("./pages/InvestmentsPage"));
+const ReconciliationPage = lazy(() => import("./pages/ReconciliationPage"));
 const AdminDashboardPage = lazy(() => import("./pages/admin/AdminDashboardPage"));
 const AdminUsersPage = lazy(() => import("./pages/admin/AdminUsersPage"));
 const AdminMetricsPage = lazy(() => import("./pages/admin/AdminMetricsPage"));
 const AdminAuditPage = lazy(() => import("./pages/admin/AdminAuditPage"));
 
-const queryClient = new QueryClient();
+// Alert notification checker component
+import { useAlertNotifications } from '@/hooks/useAlertNotifications';
+function AlertNotificationChecker() {
+  useAlertNotifications();
+  return null;
+}
 
 const PageFallback = () => (
   <div className="min-h-screen flex items-center justify-center bg-background">
@@ -109,6 +117,7 @@ const AppRoutes = () => {
             <Route path="/alerts" element={<AlertsPage />} />
             <Route path="/subscriptions" element={<SubscriptionsPage />} />
             <Route path="/investments" element={<InvestmentsPage />} />
+            <Route path="/reconciliation" element={<ReconciliationPage />} />
             <Route path="/monthly-digest" element={<Navigate to="/stats?tab=digest" replace />} />
           </Route>
 
@@ -126,17 +135,27 @@ const AppRoutes = () => {
 };
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
+  <PersistQueryClientProvider
+    client={queryClient}
+    persistOptions={{ persister }}
+    onSuccess={() => {
+      queryClient.invalidateQueries({
+        queryKey: ['transactions'],
+        refetchType: 'active',
+      });
+    }}
+  >
     <TooltipProvider>
       <AuthProvider>
         <BrowserRouter>
+          <AlertNotificationChecker />
           <AppRoutes />
           <Toaster />
           <Sonner />
         </BrowserRouter>
       </AuthProvider>
     </TooltipProvider>
-  </QueryClientProvider>
+  </PersistQueryClientProvider>
 );
 
 export default App;

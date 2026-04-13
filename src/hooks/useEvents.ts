@@ -44,6 +44,8 @@ export function useEvents() {
       return data as Event[];
     },
     enabled: !!user,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
   const itemsQuery = useQuery({
@@ -57,6 +59,8 @@ export function useEvents() {
       return data as EventItem[];
     },
     enabled: !!user,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
   const addEvent = useMutation({

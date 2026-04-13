@@ -103,6 +103,7 @@ const IconButton = memo(({ name, component: IconComponent, isSelected, onClick }
       isSelected && "bg-primary text-primary-foreground shadow-md hover:bg-primary/90 hover:scale-100"
     )}
     title={name}
+    aria-label={`Ícone ${name}`}
   >
     <IconComponent className={cn("w-5 h-5", isSelected ? "text-primary-foreground" : "text-foreground/80")} />
   </button>
@@ -166,9 +167,10 @@ export function IconPicker({ value, onChange, className }: IconPickerProps) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button 
-          variant="outline" 
+        <Button
+          variant="outline"
           className={cn("h-12 w-12 p-0 flex items-center justify-center bg-secondary border-0 shadow-sm shrink-0", className)}
+          aria-label="Selecionar ícone"
         >
           {renderIcon(value, "w-6 h-6")}
         </Button>
@@ -179,8 +181,9 @@ export function IconPicker({ value, onChange, className }: IconPickerProps) {
         <div className="p-3 bg-secondary/30 border-b border-border/50">
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input 
-              placeholder="Buscar ícones (ex: dinheiro, casa)..." 
+            <Input
+              placeholder="Buscar ícones (ex: dinheiro, casa)..."
+              aria-label="Buscar ícones"
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="pl-9 bg-background border-border/50 h-10 rounded-xl shadow-sm text-sm"

@@ -25,6 +25,8 @@ export function useSmartAlerts() {
       return data as SmartAlert[];
     },
     enabled: !!user,
+    staleTime: 15 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
   const addAlert = useMutation({

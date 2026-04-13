@@ -117,6 +117,18 @@ const AccountsPage = () => {
   const archivedAccounts = accounts.filter(a => a.archived);
   const totalBalance = activeAccounts.filter(a => a.include_in_total).reduce((s, a) => s + Number(a.balance), 0);
 
+  // Description dinâmica para deletar conta com transações vinculadas
+  const deleteAccountDescription = (() => {
+    if (!deleteId) return 'Deseja excluir esta conta? Essa ação não pode ser desfeita.';
+    const acc = accounts.find(a => a.id === deleteId);
+    if (!acc) return 'Deseja excluir esta conta? Essa ação não pode ser desfeita.';
+    const accountTxs = allTransactions.filter(t => t.account_id === deleteId);
+    if (accountTxs.length > 0) {
+      return `A conta "${acc.name}" possui ${accountTxs.length} transações vinculadas. As transações serão mantidas mas ficarão sem conta vinculada. Deseja continuar?`;
+    }
+    return `Deseja excluir a conta "${acc.name}"? Essa ação não pode ser desfeita.`;
+  })();
+
   // Chart data: group transactions by day
   const chartData = useMemo(() => {
     const m = currentMonth.getMonth();
@@ -1065,7 +1077,7 @@ const AccountsPage = () => {
           onOpenChange={() => setDeleteId(null)}
           onConfirm={handleDelete}
           title="Excluir conta"
-          description="Deseja excluir esta conta? Essa ação não pode ser desfeita."
+          description={deleteAccountDescription}
           isPending={deleteAccount.isPending}
         />
       </div>
@@ -1227,7 +1239,7 @@ const AccountsPage = () => {
         onOpenChange={() => setDeleteId(null)}
         onConfirm={handleDelete}
         title="Excluir conta"
-        description="Deseja excluir esta conta? Essa ação não pode ser desfeita."
+        description={deleteAccountDescription}
         isPending={deleteAccount.isPending}
       />
     </div>

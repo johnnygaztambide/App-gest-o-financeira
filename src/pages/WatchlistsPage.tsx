@@ -4,8 +4,8 @@ import { useProfile } from '@/hooks/useProfile';
 import { useWatchlists } from '@/hooks/useWatchlists';
 import { useFinance } from '@/contexts/FinanceContext';
 import { motion } from 'framer-motion';
-import { Eye, Plus, Trash2, TrendingUp, TrendingDown, Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import { Eye, Plus, Trash2, TrendingUp, TrendingDown, Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
+import { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,7 +24,7 @@ const WatchlistsPage = () => {
   const { transactions, allTransactions } = useTransactions(currentMonth);
   const { categories } = useCategories();
   const { profile } = useProfile();
-  const { watchlists, isLoading, addWatchlist, deleteWatchlist } = useWatchlists();
+  const { watchlists, isLoading, isError, refetch, addWatchlist, deleteWatchlist } = useWatchlists();
   const { toast } = useToast();
   const showValues = !(profile?.hide_values);
 
@@ -32,6 +32,7 @@ const WatchlistsPage = () => {
   const [newCatId, setNewCatId] = useState('');
   const [newTarget, setNewTarget] = useState('');
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<'name' | 'target' | 'spent' | 'pct'>('name');
 
   const handleAdd = async () => {
     if (!newCatId || !newTarget) return;
@@ -91,13 +92,47 @@ const WatchlistsPage = () => {
     );
   }
 
+  if (isError) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="flex flex-col items-center justify-center py-20 text-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <AlertTriangle className="w-8 h-8 text-destructive" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground">
+            Ops, algo deu errado ao carregar seus monitoramentos.
+          </h3>
+          <p className="text-sm text-muted-foreground max-w-sm">
+            Não foi possível buscar seus dados. Verifique sua conexão e tente novamente.
+          </p>
+          <Button onClick={() => refetch()} variant="outline" className="rounded-xl gap-2">
+            <RefreshCw className="w-4 h-4" /> Tentar novamente
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-6 max-w-5xl mx-auto pb-24">
       <div className="flex items-center justify-between mb-1">
         <h1 className="font-display text-2xl font-bold">Monitoramento</h1>
-        <Button onClick={() => setShowAdd(true)} size="sm" className="rounded-xl gap-1.5 gradient-primary text-primary-foreground">
-          <Plus className="w-4 h-4" /> Novo
-        </Button>
+        <div className="flex items-center gap-2">
+          <Select value={sortBy} onValueChange={(v: any) => setSortBy(v)}>
+            <SelectTrigger className="w-[180px] h-9">
+              <SelectValue placeholder="Ordenar" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="name">Categoria</SelectItem>
+              <SelectItem value="target">Meta</SelectItem>
+              <SelectItem value="spent">Gasto atual</SelectItem>
+              <SelectItem value="pct">% Utilizado</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button onClick={() => setShowAdd(true)} size="sm" className="rounded-xl gap-1.5 gradient-primary text-primary-foreground">
+            <Plus className="w-4 h-4" /> Novo
+          </Button>
+        </div>
       </div>
       <p className="text-sm text-muted-foreground mb-6">Acompanhe categorias específicas com metas mensais</p>
 
@@ -111,23 +146,35 @@ const WatchlistsPage = () => {
         </div>
       ) : (
         <div className="space-y-6">
-          {watchlists.map((wl, idx) => {
-            const cat = categories.find(c => c.id === wl.category_id);
-            const spent = getCurrentSpent(wl.category_id);
-            const pct = wl.target > 0 ? Math.min((spent / wl.target) * 100, 100) : 0;
-            const trend = getTrend(wl.category_id);
-            const avg = trend.reduce((s, t) => s + t.value, 0) / 12;
-            const lastMonth = trend[trend.length - 2]?.value || 0;
-            const trendDirection = spent > lastMonth ? 'up' : 'down';
-
-            return (
-              <motion.div
-                key={wl.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.05 }}
-                className="bg-card rounded-xl border p-5"
-              >
+          {watchlists
+            .map(wl => {
+              const cat = categories.find(c => c.id === wl.category_id);
+              const spent = getCurrentSpent(wl.category_id);
+              const pct = wl.target > 0 ? Math.min((spent / wl.target) * 100, 100) : 0;
+              const trend = getTrend(wl.category_id);
+              const avg = trend.reduce((s, t) => s + t.value, 0) / 12;
+              const lastMonth = trend[trend.length - 2]?.value || 0;
+              const trendDirection = spent > lastMonth ? 'up' : 'down';
+              return { wl, cat, spent, pct, trend, avg, trendDirection };
+            })
+            .sort((a, b) => {
+              switch (sortBy) {
+                case 'name': return (a.cat?.name || '').localeCompare(b.cat?.name || '');
+                case 'target': return Number(b.wl.target) - Number(a.wl.target);
+                case 'spent': return b.spent - a.spent;
+                case 'pct': return b.pct - a.pct;
+                default: return 0;
+              }
+            })
+            .map(({ wl, cat, spent, pct, trend, avg, trendDirection }, idx) => {
+              return (
+                <motion.div
+                  key={wl.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.05 }}
+                  className="bg-card rounded-xl border p-5"
+                >
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <span className="text-xl">{cat?.icon || '📦'}</span>
@@ -177,7 +224,7 @@ const WatchlistsPage = () => {
                 </div>
               </motion.div>
             );
-          })}
+            })}
         </div>
       )}
 

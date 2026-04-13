@@ -50,6 +50,8 @@ export function useReconciliation() {
       if (error) throw error;
       return data as ReconciliationSession[];
     },
+    staleTime: 15 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
   const saveSession = useMutation({
@@ -82,6 +84,8 @@ export function useFamilyGroups() {
       }
       return null;
     },
+    staleTime: 15 * 1000,
+    gcTime: 5 * 60 * 1000,
   });
 
   const createGroup = useMutation({

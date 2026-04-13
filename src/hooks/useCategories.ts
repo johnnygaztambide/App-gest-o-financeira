@@ -21,6 +21,8 @@ export function useCategories() {
       return data as Category[];
     },
     enabled: !!user,
+    staleTime: 5 * 60 * 1000,     // 5 minutos
+    gcTime: 10 * 60 * 1000,        // 10 minutos
   });
 
   const addCategory = useMutation({

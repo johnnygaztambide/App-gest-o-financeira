@@ -9,7 +9,7 @@ export interface Automation {
   name: string;
   trigger_type: 'day_of_month' | 'day_of_week' | 'balance_below' | 'monthly';
   trigger_value: string;
-  action_type: 'reserve_transfer' | 'notification' | 'create_transaction';
+  action_type: 'reserve_transfer' | 'notification' | 'create_transaction' | 'balance_below';
   action_config: Json;
   enabled: boolean;
   last_run_at: string | null;
@@ -31,6 +31,8 @@ export function useAutomations() {
       return data as Automation[];
     },
     enabled: !!user,
+    staleTime: 30 * 1000,          // 30 segundos
+    gcTime: 5 * 60 * 1000,          // 5 minutos
   });
 
   const addAutomation = useMutation({

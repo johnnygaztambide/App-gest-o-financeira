@@ -2,6 +2,8 @@ import { IconPicker, renderIcon } from '@/components/IconPicker';
 import { useProfile } from '@/hooks/useProfile';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCategories } from '@/hooks/useCategories';
+import { useTransactions } from '@/hooks/useTransactions';
+import { useFinance } from '@/contexts/FinanceContext';
 import { useTheme } from 'next-themes';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -24,13 +26,17 @@ import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
+import { FamilyGroupTab } from '@/components/FamilyGroupTab';
+import { BackupTab } from '@/components/BackupTab';
 
-type SettingsTab = 'profile' | 'general' | 'preferences' | 'categories' | 'security';
+type SettingsTab = 'profile' | 'general' | 'preferences' | 'categories' | 'security' | 'family' | 'backup';
 
 const SettingsPage = () => {
   const { profile, isLoading, updateProfile, uploadAvatar } = useProfile();
   const { user, signOut } = useAuth();
   const { categories, isLoading: catsLoading, seedDefaultCategories, addCategory } = useCategories();
+  const { currentMonth } = useFinance();
+  const { allTransactions } = useTransactions(currentMonth);
   const { toast } = useToast();
   const { theme, setTheme } = useTheme();
   const queryClient = useQueryClient();
@@ -408,7 +414,19 @@ const SettingsPage = () => {
                 )}
               </motion.div>
             )}
-            
+
+            {activeTab === 'family' && (
+              <motion.div key="family" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <FamilyGroupTab />
+              </motion.div>
+            )}
+
+            {activeTab === 'backup' && (
+              <motion.div key="backup" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <BackupTab />
+              </motion.div>
+            )}
+
           </AnimatePresence>
         </div>
       </main>
@@ -435,7 +453,17 @@ const SettingsPage = () => {
 
       <ConfirmDeleteDialog
         open={!!deleteCatId} onOpenChange={() => setDeleteCatId(null)} onConfirm={handleDeleteCategory}
-        title="Excluir Categoria?" description="Isso removerá a categoria de todas as transações associadas."
+        title="Excluir Categoria?"
+        description={(() => {
+          if (!deleteCatId) return 'Isso removerá a categoria de todas as transações associadas.';
+          const cat = categories.find(c => c.id === deleteCatId);
+          if (!cat) return 'Isso removerá a categoria de todas as transações associadas.';
+          const catTxs = allTransactions.filter(t => t.category_id === deleteCatId);
+          if (catTxs.length > 0) {
+            return `A categoria "${cat.name}" é usada em ${catTxs.length} transações. As transações ficarão sem categoria. Deseja continuar?`;
+          }
+          return `Deseja excluir a categoria "${cat.name}"? Essa ação não pode ser desfeita.`;
+        })()}
       />
     </div>
   );

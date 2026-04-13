@@ -25,6 +25,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { EmptyState } from '@/components/EmptyState';
 import { Receipt } from 'lucide-react';
+import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
 
 // Animation variants for filter pills
 const filterPillVariants = {
@@ -245,13 +246,46 @@ const SwipeableTransactionCard = ({ tx, index, isSelected, onTogglePaid, onDelet
 
 const TransactionsPage = () => {
   const { currentMonth } = useFinance();
-  const { transactions, isLoading, togglePaid, deleteTransaction, duplicateTransaction, reverseTransaction, bulkUpdateCategory, bulkAddTag, bulkTogglePaid, bulkDelete } = useTransactions(currentMonth);
+  const { transactions, allTransactions, isLoading, togglePaid, deleteTransaction, duplicateTransaction, reverseTransaction, bulkUpdateCategory, bulkAddTag, bulkTogglePaid, bulkDelete } = useTransactions(currentMonth);
   const { categories } = useCategories();
   const { accounts } = useAccounts();
   const { cards } = useCards();
   const { toast } = useToast();
   const isMobile = useIsMobile();
   const [searchParams] = useSearchParams();
+
+  const [deleteTxId, setDeleteTxId] = useState<string | null>(null);
+
+  const formatCurrency = (v: number) =>
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+
+  // Description dinâmica para deletar transação parcelada
+  const deleteTxDescription = useMemo(() => {
+    if (!deleteTxId) return 'Essa ação não pode ser desfeita. Deseja continuar?';
+    const tx = transactions.find(t => t.id === deleteTxId);
+    if (!tx) return 'Essa ação não pode ser desfeita. Deseja continuar?';
+
+    if (tx.installment_group_id) {
+      const installmentTxs = allTransactions.filter(t => t.installment_group_id === tx.installment_group_id);
+      const unpaidInstallments = installmentTxs.filter(t => !t.paid);
+      const totalAmount = unpaidInstallments.reduce((s, t) => s + Number(t.amount), 0);
+      const installmentValue = Number(tx.amount);
+
+      if (installmentTxs.length > 1) {
+        return `Este lançamento faz parte de um grupo de ${installmentTxs.length} parcelas de ${formatCurrency(installmentValue)}. Deletar todas as ${unpaidInstallments.length} parcelas restantes? Total: ${formatCurrency(totalAmount)}.`;
+      }
+    }
+    return `Deseja excluir "${tx.description}" (${formatCurrency(Number(tx.amount))})? Essa ação não pode ser desfeita.`;
+  }, [deleteTxId, transactions, allTransactions]);
+
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteTransaction.mutateAsync(id);
+      toast({ title: 'Lançamento removido' });
+    }
+    catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    setDeleteTxId(null);
+  };
 
   const urlCategory = searchParams.get('category');
 
@@ -424,11 +458,6 @@ const TransactionsPage = () => {
     } catch (e: any) {
       toast({ title: 'Erro', description: e.message, variant: 'destructive' });
     }
-  };
-
-  const handleDelete = async (id: string) => {
-    try { await deleteTransaction.mutateAsync(id); toast({ title: 'Lançamento removido' }); }
-    catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
   };
 
   const handleDuplicate = async (tx: any) => {
@@ -869,7 +898,7 @@ const TransactionsPage = () => {
                             {tx.paid ? <Clock className="w-3.5 h-3.5 mr-2" /> : <Check className="w-3.5 h-3.5 mr-2" />}
                             {tx.paid ? 'Marcar pendente' : 'Marcar pago'}
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleDelete(tx.id)} className="text-destructive"><Trash2 className="w-3.5 h-3.5 mr-2" /> Excluir</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setDeleteTxId(tx.id)} className="text-destructive"><Trash2 className="w-3.5 h-3.5 mr-2" /> Excluir</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </td>
@@ -1153,7 +1182,7 @@ const TransactionsPage = () => {
                     <SwipeableTransactionCard
                       key={tx.id} tx={tx} index={i} isSelected={isSelected}
                       onTogglePaid={() => handleTogglePaid(tx.id, tx.paid)}
-                      onDelete={() => handleDelete(tx.id)}
+                      onDelete={() => setDeleteTxId(tx.id)}
                       onEdit={() => handleEdit(tx)}
                       onReverse={() => handleReverse(tx)}
                     >
@@ -1251,6 +1280,16 @@ const TransactionsPage = () => {
 
       {/* Add Transaction */}
       <AddTransactionSheet open={addSheetOpen} onOpenChange={setAddSheetOpen} />
+
+      {/* Delete Confirmation */}
+      <ConfirmDeleteDialog
+        open={!!deleteTxId}
+        onOpenChange={() => setDeleteTxId(null)}
+        onConfirm={() => deleteTxId && handleDelete(deleteTxId)}
+        title="Excluir transação"
+        description={deleteTxDescription}
+        isPending={deleteTransaction.isPending}
+      />
     </div>
   );
 };

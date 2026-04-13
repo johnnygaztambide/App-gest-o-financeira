@@ -27,6 +27,8 @@ export function useTransactions(month?: Date) {
       return data;
     },
     enabled: !!user,
+    staleTime: 30 * 1000,          // 30 segundos
+    gcTime: 5 * 60 * 1000,          // 5 minutos
   });
 
   // Query for all transactions (no month filter) - used by stats
@@ -41,6 +43,8 @@ export function useTransactions(month?: Date) {
       return data;
     },
     enabled: !!user,
+    staleTime: 30 * 1000,          // 30 segundos
+    gcTime: 5 * 60 * 1000,          // 5 minutos
   });
 
   const addTransaction = useMutation({

@@ -24,6 +24,8 @@ export function useBudgets(month?: Date) {
       return data;
     },
     enabled: !!user,
+    staleTime: 30 * 1000,          // 30 segundos
+    gcTime: 5 * 60 * 1000,          // 5 minutos
   });
 
   const addBudget = useMutation({

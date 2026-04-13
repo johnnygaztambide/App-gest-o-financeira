@@ -21,6 +21,8 @@ export function useProfile() {
       return data as Profile;
     },
     enabled: !!user,
+    staleTime: 5 * 60 * 1000,     // 5 minutos
+    gcTime: 10 * 60 * 1000,        // 10 minutos
   });
 
   const updateProfile = useMutation({
