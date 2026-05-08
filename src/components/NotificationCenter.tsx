@@ -1,14 +1,17 @@
-import { Bell, Check, AlertCircle, Target, PieChart, CreditCard } from 'lucide-react';
+import { Check, AlertCircle, Target, PieChart, CreditCard } from 'lucide-react';
+import { LordIcon } from '@/shared/components/LordIcon';
+import { LORDICON } from '@/shared/components/icons/lordicon-catalog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useTransactions } from '@/hooks/useTransactions';
-import { useBudgets } from '@/hooks/useBudgets';
-import { useGoals } from '@/hooks/useGoals';
-import { useCards } from '@/hooks/useCards';
-import { useCategories } from '@/hooks/useCategories';
+import { useTransactions } from '@/features/transactions/hooks/useTransactions';
+import { useBudgets } from '@/features/budgets/hooks/useBudgets';
+import { useGoals } from '@/features/goals/hooks/useGoals';
+import { useCards } from '@/features/cards/hooks/useCards';
+import { useCategories } from '@/shared/hooks/useCategories';
 import { useFinance } from '@/contexts/FinanceContext';
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { Button } from '@/components/ui/button';
+
 import { useNavigate } from 'react-router-dom';
+import { formatCurrency } from '@/lib/format';
 
 interface Notification {
   id: string;
@@ -41,9 +44,6 @@ const loadDismissed = (): Record<string, number> => {
 const saveDismissed = (dismissed: Record<string, number>) => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(dismissed));
 };
-
-const formatCurrency = (v: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
 export const NotificationCenter = () => {
   const navigate = useNavigate();
@@ -192,55 +192,82 @@ export const NotificationCenter = () => {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button className="relative h-10 w-10 rounded-xl border border-border/50 bg-card/60 backdrop-blur-sm text-muted-foreground hover:bg-accent hover:border-border hover:text-accent-foreground transition-all duration-200 inline-flex items-center justify-center" aria-label="Notificações">
-          <Bell className="w-4 h-4" />
+        <button
+          className="relative h-9 w-9 rounded-xl border border-border/50 bg-card/60 backdrop-blur-sm text-muted-foreground hover:bg-accent hover:border-border hover:text-accent-foreground transition-all duration-200 inline-flex items-center justify-center"
+          aria-label="Notificações"
+        >
+          <LordIcon 
+            src={LORDICON.bellRing} 
+            size={20} 
+            trigger={unreadCount > 0 ? 'loop' : 'hover'}
+          />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-expense text-[10px] font-bold text-white flex items-center justify-center">
+            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-[10px] font-bold text-white flex items-center justify-center">
               {unreadCount}
             </span>
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 p-0" align="end">
-        <div className="p-3 border-b flex items-center justify-between">
+
+      <PopoverContent
+        className="w-80 rounded-2xl shadow-2xl p-2 flex flex-col gap-1.5"
+        align="end"
+      >
+        {/* ── Header ── */}
+        <div className="flex items-center justify-between px-2 pt-1 pb-0.5">
           <h3 className="font-semibold text-sm">Notificações</h3>
           {notifications.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-xs h-7"
+            <button
               onClick={() => dismissAll(notifications.map(n => n.id))}
+              className="text-[11px] text-muted-foreground hover:text-foreground transition-colors"
             >
               Limpar todas
-            </Button>
+            </button>
           )}
         </div>
-        <div className="max-h-80 overflow-y-auto">
-          {notifications.length === 0 ? (
-            <div className="p-6 text-center">
-              <Check className="w-8 h-8 text-income mx-auto mb-2" />
-              <p className="text-sm text-muted-foreground">Tudo em dia! 🎉</p>
-            </div>
-          ) : (
-            <>
-              {urgentNotifs.length > 0 && otherNotifs.length > 0 && (
-                <div className="px-3 pt-2 pb-1">
-                  <span className="text-[10px] font-semibold text-expense uppercase tracking-wider">Urgente</span>
+
+        {/* ── Empty state ── */}
+        {notifications.length === 0 ? (
+          <div className="rounded-xl bg-muted/80 px-4 py-6 text-center flex flex-col items-center gap-2">
+            <Check className="w-7 h-7 text-primary" />
+            <p className="text-sm font-medium">Tudo em dia! 🎉</p>
+            <p className="text-xs text-muted-foreground">Nenhuma notificação pendente.</p>
+          </div>
+        ) : (
+          <>
+            {/* Urgentes — card vermelho */}
+            {urgentNotifs.length > 0 && (
+              <div className="rounded-xl bg-muted/80 overflow-hidden">
+                <p className="text-[10px] font-semibold text-destructive uppercase tracking-widest px-3 pt-2.5 pb-1">
+                  Urgente
+                </p>
+                <div className="pb-1 max-h-52 overflow-y-auto">
+                  {urgentNotifs.map(notif => (
+                    <NotifItem key={notif.id} notif={notif} onDismiss={dismissOne} onNavigate={navigate} />
+                  ))}
                 </div>
-              )}
-              {urgentNotifs.map(notif => <NotifItem key={notif.id} notif={notif} onDismiss={dismissOne} onNavigate={navigate} />)}
-              {urgentNotifs.length > 0 && otherNotifs.length > 0 && (
-                <div className="px-3 pt-2 pb-1">
-                  <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Informativo</span>
+              </div>
+            )}
+
+            {/* Informativos — card neutro */}
+            {otherNotifs.length > 0 && (
+              <div className="rounded-xl bg-muted/80 overflow-hidden">
+                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest px-3 pt-2.5 pb-1">
+                  Informativo
+                </p>
+                <div className="pb-1 max-h-52 overflow-y-auto">
+                  {otherNotifs.map(notif => (
+                    <NotifItem key={notif.id} notif={notif} onDismiss={dismissOne} onNavigate={navigate} />
+                  ))}
                 </div>
-              )}
-              {otherNotifs.map(notif => <NotifItem key={notif.id} notif={notif} onDismiss={dismissOne} onNavigate={navigate} />)}
-            </>
-          )}
-        </div>
+              </div>
+            )}
+          </>
+        )}
       </PopoverContent>
     </Popover>
   );
+
 };
 
 const NotifItem = ({ notif, onDismiss, onNavigate }: { notif: Notification; onDismiss: (id: string) => void; onNavigate: (path: string) => void }) => {

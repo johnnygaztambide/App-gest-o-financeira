@@ -41,7 +41,7 @@ vi.mock("recharts", () => ({
 import * as authCtx from "@/contexts/AuthContext";
 import * as finCtx from "@/contexts/FinanceContext";
 import * as wlH from "@/hooks/useWatchlists";
-import * as txH from "@/hooks/useTransactions";
+import * as txH from "@/features/transactions/hooks/useTransactions";
 import * as catH from "@/hooks/useCategories";
 import * as profH from "@/hooks/useProfile";
 

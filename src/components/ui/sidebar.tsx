@@ -88,6 +88,32 @@ const SidebarProvider = React.forwardRef<
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [toggleSidebar]);
 
+  // Auto-collapse sidebar on small screens (≤ 1280px) — only on initial load
+  // Does NOT block manual toggle. Only re-triggers when viewport crosses the breakpoint.
+  const hasUserToggled = React.useRef(false);
+  const prevMatches = React.useRef<boolean | null>(null);
+
+  React.useEffect(() => {
+    if (isMobile) return;
+    const mq = window.matchMedia("(max-width: 1280px)");
+    // Only act on initial load or when the breakpoint is actually crossed
+    const handler = (e: MediaQueryListEvent | MediaQueryList) => {
+      const matches = 'matches' in e ? e.matches : (e as MediaQueryList).matches;
+      if (prevMatches.current === null) {
+        // Initial load — set state
+        setOpen(!matches);
+      } else if (prevMatches.current !== matches) {
+        // Breakpoint actually crossed — reset and adapt
+        hasUserToggled.current = false;
+        setOpen(!matches);
+      }
+      prevMatches.current = matches;
+    };
+    handler(mq);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, [isMobile, setOpen]);
+
   // We add a state so that we can do data-state="expanded" or "collapsed".
   // This makes it easier to style the sidebar with Tailwind classes.
   const state = open ? "expanded" : "collapsed";

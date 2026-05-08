@@ -11,8 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useExpenseSplit, ExpenseGroup } from '@/hooks/useExpenseSplit';
 import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/lib/network-error';
-
-const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+import { formatCurrency } from '@/lib/format';
 
 function computeBalances(members: string[], splits: any[]) {
   const balances: Record<string, number> = {};
@@ -93,8 +92,8 @@ export default function SplitPage() {
   const handleShare = () => {
     if (!selectedGroup || !balances.length) return;
     const text = `💰 *Divisão: ${selectedGroup.name}*\n\n` +
-      balances.map(b => `${b.from} deve pagar ${fmt(b.amount)} para ${b.to}`).join('\n') +
-      `\n\n📊 Total: ${fmt(total)}`;
+      balances.map(b => `${b.from} deve pagar ${formatCurrency(b.amount)} para ${b.to}`).join('\n') +
+      `\n\n📊 Total: ${formatCurrency(total)}`;
     navigator.clipboard.writeText(text);
     toast({ title: 'Resumo copiado', description: 'Cole no WhatsApp ou onde preferir.' });
   };
@@ -193,7 +192,7 @@ export default function SplitPage() {
                       <div key={i} className="flex items-center gap-2 text-sm">
                         <span className="font-medium text-destructive">{b.from}</span>
                         <span className="text-muted-foreground">deve</span>
-                        <span className="font-bold text-primary">{fmt(b.amount)}</span>
+                        <span className="font-bold text-primary">{formatCurrency(b.amount)}</span>
                         <span className="text-muted-foreground">para</span>
                         <span className="font-medium text-emerald-500">{b.to}</span>
                       </div>
@@ -213,7 +212,7 @@ export default function SplitPage() {
                         <p className="text-xs text-muted-foreground">Pago por <strong>{s.paid_by}</strong> · {new Date(s.date + 'T00:00:00').toLocaleDateString('pt-BR')}</p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold">{fmt(Number(s.amount))}</span>
+                        <span className="font-semibold">{formatCurrency(Number(s.amount))}</span>
                         {!s.settled && (
                           <Button variant="ghost" size="icon" className="h-6 w-6" onClick={async () => {
                             try {
@@ -246,7 +245,9 @@ export default function SplitPage() {
           <div className="space-y-3 pt-2">
             <div className="space-y-1"><Label>Nome do grupo</Label><Input placeholder="Ex: Viagem para Gramado" value={groupForm.name} onChange={e => setGroupForm(f => ({ ...f, name: e.target.value }))} /></div>
             <div className="space-y-1"><Label>Participantes (separados por vírgula)</Label><Input placeholder="João, Maria, Pedro" value={groupForm.members} onChange={e => setGroupForm(f => ({ ...f, members: e.target.value }))} /></div>
-            <Button className="w-full" onClick={handleAddGroup}>Criar Grupo</Button>
+            <Button className="w-full" onClick={handleAddGroup} disabled={addGroup.isPending}>
+              {addGroup.isPending ? 'Criando...' : 'Criar Grupo'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -265,7 +266,9 @@ export default function SplitPage() {
                 {selectedGroup?.members.map(m => <option key={m} value={m}>{m}</option>)}
               </select>
             </div>
-            <Button className="w-full" onClick={handleAddSplit}>Adicionar Despesa</Button>
+            <Button className="w-full" onClick={handleAddSplit} disabled={addSplit.isPending}>
+              {addSplit.isPending ? 'Adicionando...' : 'Adicionar Despesa'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

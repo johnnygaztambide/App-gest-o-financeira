@@ -8,13 +8,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useNetWorth } from '@/hooks/useNetWorth';
-import { useAccounts } from '@/hooks/useAccounts';
-import { useGoals } from '@/hooks/useGoals';
+import { useAccounts } from '@/features/accounts/hooks/useAccounts';
+import { useGoals } from '@/features/goals/hooks/useGoals';
 import { useToast } from '@/hooks/use-toast';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { useNavigate } from 'react-router-dom';
-
-const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+import { formatCurrency } from '@/lib/format';
 
 export default function NetWorthPage() {
   const { liabilities, snapshots, isLoading, addLiability, deleteLiability, saveSnapshot } = useNetWorth();
@@ -101,12 +100,12 @@ export default function NetWorthPage() {
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Total de Ativos</p>
-                  <p className="text-xl font-bold text-emerald-500">{fmt(totalAssets)}</p>
+                  <p className="text-xl font-bold text-emerald-500">{formatCurrency(totalAssets)}</p>
                 </div>
               </div>
               <div className="mt-3 space-y-1 text-xs text-muted-foreground">
-                <div className="flex justify-between"><span>Contas</span><span>{fmt(accountAssets)}</span></div>
-                <div className="flex justify-between"><span>Metas (saldo)</span><span>{fmt(goalAssets)}</span></div>
+                <div className="flex justify-between"><span>Contas</span><span>{formatCurrency(accountAssets)}</span></div>
+                <div className="flex justify-between"><span>Metas (saldo)</span><span>{formatCurrency(goalAssets)}</span></div>
               </div>
             </CardContent>
           </Card>
@@ -121,7 +120,7 @@ export default function NetWorthPage() {
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Total de Passivos</p>
-                  <p className="text-xl font-bold text-destructive">{fmt(totalLiabilities)}</p>
+                  <p className="text-xl font-bold text-destructive">{formatCurrency(totalLiabilities)}</p>
                 </div>
               </div>
               <div className="mt-3 text-xs text-muted-foreground">
@@ -140,7 +139,7 @@ export default function NetWorthPage() {
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Patrimônio Líquido</p>
-                  <p className={`text-xl font-bold ${netWorth >= 0 ? 'text-primary' : 'text-destructive'}`}>{fmt(netWorth)}</p>
+                  <p className={`text-xl font-bold ${netWorth >= 0 ? 'text-primary' : 'text-destructive'}`}>{formatCurrency(netWorth)}</p>
                 </div>
               </div>
               <div className="mt-3 text-xs text-muted-foreground">
@@ -163,8 +162,8 @@ export default function NetWorthPage() {
                 <LineChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                  <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" tickFormatter={v => fmt(v).replace('R$', '').trim()} />
-                  <Tooltip formatter={(v: number) => fmt(v)} />
+                  <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" tickFormatter={v => formatCurrency(v).replace('R$', '').trim()} />
+                  <Tooltip formatter={(v: number) => formatCurrency(v)} />
                   <ReferenceLine y={0} stroke="hsl(var(--border))" strokeDasharray="4 4" />
                   <Line type="monotone" dataKey="ativos" stroke="#10b981" strokeWidth={2} dot={false} name="Ativos" />
                   <Line type="monotone" dataKey="passivos" stroke="#ef4444" strokeWidth={2} dot={false} name="Passivos" />
@@ -190,7 +189,7 @@ export default function NetWorthPage() {
                   <span className="text-sm">{a.name}</span>
                   <span className="text-xs text-muted-foreground capitalize">{a.type}</span>
                 </div>
-                <span className={`text-sm font-semibold ${Number(a.balance) >= 0 ? 'text-emerald-500' : 'text-destructive'}`}>{fmt(Number(a.balance))}</span>
+                <span className={`text-sm font-semibold ${Number(a.balance) >= 0 ? 'text-emerald-500' : 'text-destructive'}`}>{formatCurrency(Number(a.balance))}</span>
               </div>
             ))}
             {goals.filter(g => Number(g.current_amount) > 0).map(g => (
@@ -200,7 +199,7 @@ export default function NetWorthPage() {
                   <span className="text-sm">{g.name}</span>
                   <span className="text-xs text-muted-foreground">Meta</span>
                 </div>
-                <span className="text-sm font-semibold text-emerald-500">{fmt(Number(g.current_amount))}</span>
+                <span className="text-sm font-semibold text-emerald-500">{formatCurrency(Number(g.current_amount))}</span>
               </div>
             ))}
             {accounts.filter(a => !a.archived && a.include_in_total).length === 0 && (
@@ -260,7 +259,7 @@ export default function NetWorthPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-destructive">{fmt(Number(l.amount))}</span>
+                  <span className="text-sm font-semibold text-destructive">{formatCurrency(Number(l.amount))}</span>
                   <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => deleteLiability.mutate(l.id)}>
                     <Trash2 className="h-3 w-3 text-destructive" />
                   </Button>

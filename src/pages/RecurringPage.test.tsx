@@ -14,7 +14,7 @@ vi.mock("@/components/ui/button", () => ({ Button: ({ children, onClick, variant
 vi.mock("@/hooks/use-toast", () => ({ useToast: vi.fn(() => ({ toast: vi.fn() })) }));
 
 import * as authCtx from "@/contexts/AuthContext";
-import * as txH from "@/hooks/useTransactions";
+import * as txH from "@/features/transactions/hooks/useTransactions";
 import * as profH from "@/hooks/useProfile";
 
 const mockRecurringTxs = [

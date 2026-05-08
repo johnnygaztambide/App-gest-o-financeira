@@ -5,15 +5,15 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useTransactions } from '@/hooks/useTransactions';
-import { useCategories } from '@/hooks/useCategories';
-import { useBudgets } from '@/hooks/useBudgets';
-import { useGoals } from '@/hooks/useGoals';
+import { useTransactions } from '@/features/transactions/hooks/useTransactions';
+import { useCategories } from '@/shared/hooks/useCategories';
+import { useBudgets } from '@/features/budgets/hooks/useBudgets';
+import { useGoals } from '@/features/goals/hooks/useGoals';
 import { useToast } from '@/hooks/use-toast';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { useNavigate } from 'react-router-dom';
+import { formatCurrency } from '@/lib/format';
 
-const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 const COLORS = ['#7C3AED', '#3b82f6', '#f97316', '#ef4444', '#10b981', '#ec4899', '#06b6d4'];
 
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -72,8 +72,8 @@ export default function MonthlyDigestPage() {
 
   // Insights
   const insights: string[] = [];
-  if (balance > 0) insights.push(`✅ Você teve saldo positivo de ${fmt(balance)} em ${MONTHS[month]}.`);
-  else insights.push(`⚠️ Você gastou ${fmt(Math.abs(balance))} a mais do que recebeu em ${MONTHS[month]}.`);
+  if (balance > 0) insights.push(`✅ Você teve saldo positivo de ${formatCurrency(balance)} em ${MONTHS[month]}.`);
+  else insights.push(`⚠️ Você gastou ${formatCurrency(Math.abs(balance))} a mais do que recebeu em ${MONTHS[month]}.`);
   if (prevExpense > 0) {
     const diff = expense - prevExpense;
     if (diff < 0) insights.push(`📉 Seus gastos caíram ${((Math.abs(diff) / prevExpense) * 100).toFixed(1)}% em relação ao mês anterior.`);
@@ -81,11 +81,11 @@ export default function MonthlyDigestPage() {
   }
   if (bustedBudgets.length > 0) insights.push(`🚨 ${bustedBudgets.length} orçamento${bustedBudgets.length > 1 ? 's' : ''} estourado${bustedBudgets.length > 1 ? 's' : ''} no mês.`);
   if (completedGoals.length > 0) insights.push(`🏆 ${completedGoals.length} meta${completedGoals.length > 1 ? 's' : ''} atingida${completedGoals.length > 1 ? 's' : ''}!`);
-  if (expenseByCategory[0]) insights.push(`💸 Maior gasto: ${expenseByCategory[0].name} (${fmt(expenseByCategory[0].value)}).`);
+  if (expenseByCategory[0]) insights.push(`💸 Maior gasto: ${expenseByCategory[0].name} (${formatCurrency(expenseByCategory[0].value)}).`);
 
   const handleShare = () => {
     const text = `📊 *Relatório Financeiro — ${MONTHS[month]}/${year}*\n\n` +
-      `💰 Receitas: ${fmt(income)}\n💸 Despesas: ${fmt(expense)}\n📈 Saldo: ${fmt(balance)}\n\n` +
+      `💰 Receitas: ${formatCurrency(income)}\n💸 Despesas: ${formatCurrency(expense)}\n📈 Saldo: ${formatCurrency(balance)}\n\n` +
       `*Insights:*\n${insights.join('\n')}`;
     navigator.clipboard.writeText(text);
     toast({ title: 'Relatório copiado', description: 'Cole onde preferir.' });
@@ -122,7 +122,7 @@ export default function MonthlyDigestPage() {
                     <div className={`p-2 rounded-xl bg-white/10`}><c.Icon className={`h-5 w-5 ${c.color}`} /></div>
                     <div>
                       <p className="text-xs text-muted-foreground">{c.label}</p>
-                      <p className={`text-xl font-bold ${c.color}`}>{fmt(c.value)}</p>
+                      <p className={`text-xl font-bold ${c.color}`}>{formatCurrency(c.value)}</p>
                     </div>
                   </div>
                   {diff && <p className="text-xs text-muted-foreground mt-2">vs mês anterior: <span className={Number(diff) < 0 && c.label !== 'Despesas' ? 'text-destructive' : Number(diff) > 0 && c.label === 'Despesas' ? 'text-destructive' : 'text-emerald-500'}>{Number(diff) > 0 ? '+' : ''}{diff}%</span></p>}
@@ -155,7 +155,7 @@ export default function MonthlyDigestPage() {
                   <Pie data={expenseByCategory} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false}>
                     {expenseByCategory.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                   </Pie>
-                  <Tooltip formatter={(v: number) => fmt(v)} />
+                  <Tooltip formatter={(v: number) => formatCurrency(v)} />
                 </PieChart>
               </ResponsiveContainer>
             ) : <p className="text-sm text-muted-foreground text-center py-8">Sem dados</p>}
@@ -171,7 +171,7 @@ export default function MonthlyDigestPage() {
                   <div className="w-2 h-2 rounded-full" style={{ background: COLORS[i % COLORS.length] }} />
                   <span className="text-sm">{cat.name}</span>
                 </div>
-                <span className="text-sm font-semibold">{fmt(cat.value)}</span>
+                <span className="text-sm font-semibold">{formatCurrency(cat.value)}</span>
               </div>
             ))}
             {expenseByCategory.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">Sem despesas no período</p>}

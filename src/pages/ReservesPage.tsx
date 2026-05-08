@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { IconPicker, renderIcon } from '@/components/IconPicker';
+import { IconPicker, renderIcon } from '@/shared/components/IconPicker';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PiggyBank, Plus, Trash2, TrendingUp, ArrowDownCircle, ArrowUpCircle, Settings, Target, ChevronRight, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Pagination, PaginationContent, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
-import { useReserves, Reserve, ReserveRule } from '@/hooks/useReserves';
+import { useReserves, Reserve, ReserveRule } from '@/features/planning/hooks/useReserves';
 import { useToast } from '@/hooks/use-toast';
 import { formatCurrency } from '@/lib/format';
 import { ResponsiveSheet } from '@/components/ui/responsive-sheet';
@@ -253,7 +253,7 @@ export default function ReservesPage() {
           <Button variant="outline" onClick={() => setShowSimulate(true)} size="sm" className="rounded-xl">
             <TrendingUp className="w-4 h-4 mr-1.5" /> Simular
           </Button>
-          <Button onClick={() => setShowCreate(true)} size="sm" className="rounded-xl">
+          <Button onClick={() => setShowCreate(true)} size="sm" className="rounded-2xl">
             <Plus className="w-4 h-4 mr-1.5" /> Nova Reserva
           </Button>
         </div>

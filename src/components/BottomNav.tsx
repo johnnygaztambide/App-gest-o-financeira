@@ -3,11 +3,11 @@ import { motion } from 'framer-motion';
 import {
   Home, CreditCard, ArrowLeftRight, BarChart3, Plus, Wallet, Menu,
   Target, Calculator, PieChart, Bell, ArrowDownUp, PiggyBank,
-  Calendar, TrendingDown, Scale, CheckCircle2, Sparkles, Users,
+  Calendar, TrendingDown, TrendingUp, Scale, CheckCircle2, Sparkles, Users,
   Newspaper, Settings, User, Zap, ListChecks
 } from 'lucide-react';
 import { useState } from 'react';
-import { AddTransactionSheet } from './AddTransactionSheet';
+import { AddTransactionSheet } from '../features/transactions/components/AddTransactionSheet';
 import { ResponsiveSheet } from './ui/responsive-sheet';
 
 const tabs = [
@@ -26,26 +26,29 @@ const menuGroups = [
       { path: '/budgets', icon: PieChart, label: 'Orçamentos' },
       { path: '/goals', icon: Target, label: 'Metas' },
       { path: '/cards', icon: CreditCard, label: 'Cartões' },
+      { path: '/investments', icon: TrendingUp, label: 'Investimentos' },
     ]
   },
   {
     title: 'Planejamento',
     items: [
       { path: '/calendar', icon: Calendar, label: 'Calendário' },
-      { path: '/alerts', icon: Bell, label: 'Alertas' },
-      { path: '/recurring', icon: ArrowDownUp, label: 'Recorrentes' },
       { path: '/reserves', icon: PiggyBank, label: 'Reservas' },
+      { path: '/debts', icon: TrendingDown, label: 'Dívidas' },
+      { path: '/subscriptions', icon: ArrowDownUp, label: 'Assinaturas' },
+      { path: '/recurring', icon: ArrowDownUp, label: 'Recorrentes' },
     ]
   },
   {
-    title: 'Avançado',
+    title: 'Ferramentas',
     items: [
       { path: '/cashflow', icon: ArrowLeftRight, label: 'Fluxo de Caixa' },
+      { path: '/spending-plan', icon: PieChart, label: 'Plano Gastos' },
       { path: '/comparison', icon: Scale, label: 'Comparativo' },
       { path: '/simulator', icon: Calculator, label: 'Simuladores' },
-      { path: '/debts', icon: TrendingDown, label: 'Dívidas' },
+      { path: '/alerts', icon: Bell, label: 'Alertas' },
+      { path: '/split', icon: Users, label: 'Divisão' },
       { path: '/events', icon: Sparkles, label: 'Eventos' },
-      { path: '/spending-plan', icon: PieChart, label: 'Plano Gastos' },
     ]
   },
   {
@@ -68,7 +71,9 @@ export const BottomNav = () => {
       <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-xl border-t border-border pb-[env(safe-area-inset-bottom)] md:hidden">
         <div className="flex items-center justify-between px-2 h-16 max-w-lg mx-auto">
           {tabs.map((tab) => {
-            const isActive = location.pathname === tab.path;
+          const isActive = tab.path === '/'
+            ? location.pathname === '/'
+            : location.pathname.startsWith(tab.path);
             const Icon = tab.icon;
 
             if (tab.isAction) {

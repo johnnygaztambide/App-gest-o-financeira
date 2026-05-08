@@ -1,14 +1,14 @@
-import { IconPicker, renderIcon } from '@/components/IconPicker';
-import { useProfile } from '@/hooks/useProfile';
+import { IconPicker, renderIcon } from '@/shared/components/IconPicker';
+import { useProfile } from '@/shared/hooks/useProfile';
 import { useAuth } from '@/contexts/AuthContext';
-import { useCategories } from '@/hooks/useCategories';
-import { useTransactions } from '@/hooks/useTransactions';
+import { useCategories } from '@/shared/hooks/useCategories';
+import { useTransactions } from '@/features/transactions/hooks/useTransactions';
 import { useFinance } from '@/contexts/FinanceContext';
 import { useTheme } from 'next-themes';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   User, Camera, Tag, Trash2, Plus, ChevronRight, KeyRound,
-  Smartphone, Laptop, Mail, ChevronDown
+  ChevronDown
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,7 +22,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
-import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
+import { ConfirmDeleteDialog } from '@/shared/components/ConfirmDeleteDialog';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
@@ -166,9 +166,11 @@ const SettingsPage = () => {
         <div className="p-2 md:p-8">
           {/* Internal Header / Breadcrumbs */}
           <div className="flex items-center gap-2 text-sm text-muted-foreground mb-8">
-            <span className="font-medium">Settings</span>
+            <span className="font-medium">Configurações</span>
             <ChevronRight className="w-3.5 h-3.5" />
-            <span className="text-foreground font-semibold capitalize">{activeTab}</span>
+            <span className="text-foreground font-semibold capitalize">
+              {{ general: 'Geral', profile: 'Perfil', preferences: 'Preferências', categories: 'Categorias', security: 'Segurança', family: 'Grupo Familiar', backup: 'Backup' }[activeTab] || activeTab}
+            </span>
           </div>
 
           <AnimatePresence mode="wait">
@@ -180,99 +182,55 @@ const SettingsPage = () => {
                 exit={{ opacity: 0, y: -10 }}
                 className="space-y-12"
               >
-                {/* My Notifications Section */}
+                {/* Aparência */}
                 <section>
-                  <h2 className="text-xl font-bold tracking-tight mb-6">My Notifications</h2>
-                  <div className="space-y-4">
-                    <p className="text-xs font-semibold text-muted-foreground/80 mb-4">Notify me when...</p>
-                    <div className="grid gap-3">
-                      {[
-                        { id: 'prod', label: 'Daily productivity update', checked: true },
-                        { id: 'event', label: 'New event created', checked: true },
-                        { id: 'team', label: 'When added on new team', checked: true }
-                      ].map(item => (
-                        <div key={item.id} className="flex items-center gap-3">
-                          <Checkbox id={item.id} defaultChecked={item.checked} className="rounded-[4px] border-primary/30" />
-                          <label htmlFor={item.id} className="text-sm font-medium text-muted-foreground cursor-pointer leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">{item.label}</label>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="grid gap-6 mt-10">
-                    <div className="flex items-center justify-between group">
-                      <div>
-                        <h4 className="text-sm font-bold flex items-center gap-2">Mobile push notifications <Smartphone className="w-3.5 h-3.5 text-muted-foreground/50" /></h4>
-                        <p className="text-xs text-muted-foreground mt-0.5">Receive push notification whenever your organisation requires your attentions</p>
-                      </div>
-                      <Switch checked={true} />
-                    </div>
-                    
-                    <div className="flex items-center justify-between group">
-                      <div>
-                        <h4 className="text-sm font-bold flex items-center gap-2">Desktop Notification <Laptop className="w-3.5 h-3.5 text-muted-foreground/50" /></h4>
-                        <p className="text-xs text-muted-foreground mt-0.5">Receive desktop notification whenever your organisation requires your attentions</p>
-                      </div>
-                      <Switch checked={true} />
-                    </div>
-
-                    <div className="flex items-center justify-between group opacity-60">
-                      <div>
-                        <h4 className="text-sm font-bold flex items-center gap-2">Email Notification <Mail className="w-3.5 h-3.5 text-muted-foreground/50" /></h4>
-                        <p className="text-xs text-muted-foreground mt-0.5">Receive email whenever your organisation requires your attentions</p>
-                      </div>
-                      <Switch checked={false} />
-                    </div>
-                  </div>
-                </section>
-
-                <div className="h-px bg-border/50" />
-
-                {/* My Settings Section */}
-                <section>
-                  <h2 className="text-xl font-bold tracking-tight mb-6">My Settings</h2>
-                  
-                  <div className="grid gap-8">
+                  <h2 className="text-xl font-bold tracking-tight mb-6">Aparência</h2>
+                  <div className="grid gap-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h4 className="text-sm font-bold">Appearance</h4>
-                        <p className="text-xs text-muted-foreground mt-0.5">Customize how you theams looks on your device.</p>
+                        <h4 className="text-sm font-bold">Tema</h4>
+                        <p className="text-xs text-muted-foreground mt-0.5">Escolha entre claro, escuro ou automático pelo sistema.</p>
                       </div>
                       <Select value={theme} onValueChange={setTheme}>
                         <SelectTrigger className="w-[140px] h-9 bg-secondary border-0 rounded-lg text-xs font-semibold">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-border/50 shadow-xl">
-                          <SelectItem value="light" className="text-xs">Light</SelectItem>
-                          <SelectItem value="dark" className="text-xs">Dark</SelectItem>
-                          <SelectItem value="system" className="text-xs">System</SelectItem>
+                          <SelectItem value="light" className="text-xs">Claro</SelectItem>
+                          <SelectItem value="dark" className="text-xs">Escuro</SelectItem>
+                          <SelectItem value="system" className="text-xs">Sistema</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
+                  </div>
+                </section>
 
+                <div className="h-px bg-border/50" />
+
+                {/* Moeda */}
+                <section>
+                  <h2 className="text-xl font-bold tracking-tight mb-6">Moeda e Região</h2>
+                  <div className="grid gap-6">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h4 className="text-sm font-bold">Two-factor authentication</h4>
-                        <p className="text-xs text-muted-foreground mt-0.5">Keep your account secure by enabling 2FA via SMS or using a temporary one-time passcode (TOTP).</p>
+                        <h4 className="text-sm font-bold">Moeda base</h4>
+                        <p className="text-xs text-muted-foreground mt-0.5">Moeda usada em todos os valores da plataforma.</p>
                       </div>
-                      <Switch defaultChecked={true} />
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h4 className="text-sm font-bold">Language</h4>
-                        <p className="text-xs text-muted-foreground mt-0.5">Customize how you theams looks on your device.</p>
-                      </div>
-                      <Select defaultValue="pt">
+                      <Select value={currency} onValueChange={setCurrency}>
                         <SelectTrigger className="w-[140px] h-9 bg-secondary border-0 rounded-lg text-xs font-semibold">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-border/50 shadow-xl">
-                          <SelectItem value="pt" className="text-xs">Portuguese (PT)</SelectItem>
-                          <SelectItem value="en" className="text-xs">English (US)</SelectItem>
-                          <SelectItem value="es" className="text-xs">Spanish (ES)</SelectItem>
+                          <SelectItem value="BRL" className="text-xs">BRL (R$)</SelectItem>
+                          <SelectItem value="USD" className="text-xs">USD ($)</SelectItem>
+                          <SelectItem value="EUR" className="text-xs">EUR (€)</SelectItem>
                         </SelectContent>
                       </Select>
+                    </div>
+                    <div className="flex justify-end">
+                      <Button onClick={handleSaveProfile} size="sm" className="h-9 rounded-lg px-5 bg-primary font-bold">
+                        Salvar preferências
+                      </Button>
                     </div>
                   </div>
                 </section>
@@ -282,7 +240,7 @@ const SettingsPage = () => {
             {activeTab === 'profile' && (
               <motion.div key="profile" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-8">
                 <section>
-                  <h2 className="text-xl font-bold tracking-tight mb-8">My Profile</h2>
+                  <h2 className="text-xl font-bold tracking-tight mb-8">Meu Perfil</h2>
                   <div className="flex items-center gap-8 mb-10">
                     <div className="relative group cursor-pointer" onClick={() => fileInputRef.current?.click()}>
                       <Avatar className="w-24 h-24 border-4 border-background shadow-2xl ring-1 ring-border">
@@ -298,14 +256,14 @@ const SettingsPage = () => {
                     </div>
                     <div className="flex-1 space-y-4">
                       <div>
-                        <Label className="text-xs font-bold text-muted-foreground/60 uppercase tracking-wider">Full Name</Label>
+                        <Label className="text-xs font-bold text-muted-foreground/60 uppercase tracking-wider">Nome completo</Label>
                         <Input value={fullName} onChange={e => setFullName(e.target.value)} className="mt-1 bg-secondary border-0 h-10 rounded-xl" />
                       </div>
                       <div>
-                        <Label className="text-xs font-bold text-muted-foreground/60 uppercase tracking-wider">Email Address</Label>
+                        <Label className="text-xs font-bold text-muted-foreground/60 uppercase tracking-wider">E-mail</Label>
                         <Input value={user?.email} disabled className="mt-1 bg-secondary/50 border-0 h-10 rounded-xl opacity-60" />
                       </div>
-                      <Button onClick={handleSaveProfile} className="h-10 rounded-xl px-6 bg-primary font-bold shadow-lg shadow-primary/20">Save Profile</Button>
+                      <Button onClick={handleSaveProfile} className="h-10 rounded-lg px-6 bg-primary font-bold shadow-lg shadow-primary/20">Salvar perfil</Button>
                     </div>
                   </div>
                 </section>
@@ -316,11 +274,11 @@ const SettingsPage = () => {
               <motion.div key="categories" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="space-y-8">
                 <header className="flex items-center justify-between mb-8">
                   <div>
-                    <h2 className="text-xl font-bold tracking-tight">Category Manager</h2>
-                    <p className="text-sm text-muted-foreground mt-1">Organize your transaction classification system.</p>
+                    <h2 className="text-xl font-bold tracking-tight">Gerenciar Categorias</h2>
+                    <p className="text-sm text-muted-foreground mt-1">Organize as categorias das suas transações.</p>
                   </div>
-                  <Button onClick={() => setShowAddCat(true)} className="h-10 rounded-xl px-6 bg-primary font-bold flex items-center gap-2">
-                    <Plus className="w-4 h-4" /> New Category
+                  <Button onClick={() => setShowAddCat(true)} className="h-10 rounded-lg px-6 bg-primary font-bold flex items-center gap-2">
+                    <Plus className="w-4 h-4" /> Nova Categoria
                   </Button>
                 </header>
 
@@ -332,7 +290,9 @@ const SettingsPage = () => {
                           <span className="text-xl w-10 h-10 flex items-center justify-center bg-background rounded-xl shadow-sm">{renderIcon(c.icon)}</span>
                           <div>
                             <p className="text-sm font-bold">{c.name}</p>
-                            <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">{c.type}</p>
+                            <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">
+                              {c.type === 'expense' ? 'Despesa' : 'Receita'}
+                            </p>
                           </div>
                         </div>
                         <Button 
@@ -396,20 +356,9 @@ const SettingsPage = () => {
                 ) : (
                   <section>
                     <h2 className="text-xl font-bold mb-6">Preferências</h2>
-                    <div className="space-y-6">
-                      <div className="flex items-center justify-between">
-                        <Label>Moeda Base</Label>
-                        <Select value={currency} onValueChange={setCurrency}>
-                          <SelectTrigger className="w-[120px] bg-secondary border-0"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="BRL">BRL (R$)</SelectItem>
-                            <SelectItem value="USD">USD ($)</SelectItem>
-                            <SelectItem value="EUR">EUR (€)</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      {/* Add more from previously existing logic */}
-                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      As preferências de aparência e moeda estão disponíveis na aba <strong>Geral</strong>.
+                    </p>
                   </section>
                 )}
               </motion.div>
@@ -447,7 +396,7 @@ const SettingsPage = () => {
               <SelectContent><SelectItem value="expense">Despesa</SelectItem><SelectItem value="income">Receita</SelectItem></SelectContent>
             </Select>
           </div>
-          <Button onClick={handleAddCategory} className="w-full h-12 rounded-xl bg-primary font-bold">Criar Categoria</Button>
+          <Button onClick={handleAddCategory} className="w-full h-12 rounded-lg bg-primary font-bold">Criar Categoria</Button>
         </div>
       </ResponsiveSheet>
 

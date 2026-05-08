@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { useFamilyGroups } from '@/hooks/useReconciliation';
+import { useFamilyGroups } from '@/features/accounts/hooks/useReconciliation';
 import { useToast } from '@/hooks/use-toast';
 
 export function FamilyGroupTab() {

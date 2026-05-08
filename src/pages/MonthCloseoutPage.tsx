@@ -1,11 +1,11 @@
 import { useFinance } from '@/contexts/FinanceContext';
-import { useTransactions } from '@/hooks/useTransactions';
-import { useAccounts } from '@/hooks/useAccounts';
-import { useBudgets } from '@/hooks/useBudgets';
-import { useCategories } from '@/hooks/useCategories';
-import { useProfile } from '@/hooks/useProfile';
+import { useTransactions } from '@/features/transactions/hooks/useTransactions';
+import { useAccounts } from '@/features/accounts/hooks/useAccounts';
+import { useBudgets } from '@/features/budgets/hooks/useBudgets';
+import { useCategories } from '@/shared/hooks/useCategories';
+import { useProfile } from '@/shared/hooks/useProfile';
 import { useMonthCloseouts } from '@/hooks/useMonthCloseouts';
-import { MonthSelector } from '@/components/MonthSelector';
+import { MonthSelector } from '@/shared/components/MonthSelector';
 import { motion } from 'framer-motion';
 import { CheckCircle2, AlertCircle, Clock, Wallet, PieChart, Edit2, FileDown, Trophy, TrendingUp, TrendingDown, History, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,9 +16,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-
-const formatCurrency = (v: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+import { formatCurrency } from '@/lib/format';
 
 const MonthCloseoutPage = () => {
   const { currentMonth } = useFinance();

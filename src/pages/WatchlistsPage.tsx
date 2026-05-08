@@ -1,7 +1,7 @@
-import { useTransactions } from '@/hooks/useTransactions';
-import { useCategories } from '@/hooks/useCategories';
-import { useProfile } from '@/hooks/useProfile';
-import { useWatchlists } from '@/hooks/useWatchlists';
+import { useTransactions } from '@/features/transactions/hooks/useTransactions';
+import { useCategories } from '@/shared/hooks/useCategories';
+import { useProfile } from '@/shared/hooks/useProfile';
+import { useWatchlists } from '@/features/tools/hooks/useWatchlists';
 import { useFinance } from '@/contexts/FinanceContext';
 import { motion } from 'framer-motion';
 import { Eye, Plus, Trash2, TrendingUp, TrendingDown, Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
@@ -14,10 +14,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid, ReferenceLine, Cell } from 'recharts';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
-import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
-
-const formatCurrency = (v: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+import { ConfirmDeleteDialog } from '@/shared/components/ConfirmDeleteDialog';
+import { formatCurrency } from '@/lib/format';
 
 const WatchlistsPage = () => {
   const { currentMonth } = useFinance();
@@ -58,27 +56,41 @@ const WatchlistsPage = () => {
     setDeleteId(null);
   };
 
-  const getTrend = (categoryId: string) => {
-    const data: { month: string; value: number }[] = [];
-    for (let i = 11; i >= 0; i--) {
-      const d = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - i, 1);
-      const label = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
-      const spent = allTransactions
-        .filter((t: any) => {
-          const td = new Date(t.date);
-          return t.type === 'expense' && t.category_id === categoryId &&
-            td.getMonth() === d.getMonth() && td.getFullYear() === d.getFullYear();
-        })
-        .reduce((s: number, t: any) => s + Number(t.amount), 0);
-      data.push({ month: label, value: spent });
-    }
-    return data;
-  };
+  // Memoiza trends e gastos para evitar recalcular a cada render
+  const trendsMap = useMemo(() => {
+    const map: Record<string, { month: string; value: number }[]> = {};
+    watchlists.forEach(wl => {
+      const data: { month: string; value: number }[] = [];
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - i, 1);
+        const label = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
+        const spent = allTransactions
+          .filter((t: any) => {
+            const td = new Date(t.date);
+            return t.type === 'expense' && t.category_id === wl.category_id &&
+              td.getMonth() === d.getMonth() && td.getFullYear() === d.getFullYear();
+          })
+          .reduce((s: number, t: any) => s + Number(t.amount), 0);
+        data.push({ month: label, value: spent });
+      }
+      map[wl.category_id] = data;
+    });
+    return map;
+  }, [watchlists, allTransactions, currentMonth]);
 
-  const getCurrentSpent = (categoryId: string) =>
-    transactions
-      .filter((t: any) => t.type === 'expense' && t.category_id === categoryId)
-      .reduce((s: number, t: any) => s + Number(t.amount), 0);
+  const spentMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    watchlists.forEach(wl => {
+      map[wl.category_id] = transactions
+        .filter((t: any) => t.type === 'expense' && t.category_id === wl.category_id)
+        .reduce((s: number, t: any) => s + Number(t.amount), 0);
+    });
+    return map;
+  }, [watchlists, transactions]);
+
+  const getTrend = (categoryId: string) => trendsMap[categoryId] ?? [];
+
+  const getCurrentSpent = (categoryId: string) => spentMap[categoryId] ?? 0;
 
   const availableCategories = categories.filter(c => c.type === 'expense' && !watchlists.some(w => w.category_id === c.id));
 

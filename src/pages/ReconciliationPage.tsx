@@ -10,11 +10,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useReconciliation } from '@/hooks/useReconciliation';
-import { useAccounts } from '@/hooks/useAccounts';
+import { useReconciliation } from '@/features/accounts/hooks/useReconciliation';
+import { useAccounts } from '@/features/accounts/hooks/useAccounts';
 import { useToast } from '@/hooks/use-toast';
-
-const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+import { formatCurrency } from '@/lib/format';
 
 export default function ReconciliationPage() {
   const { sessions, isLoading, saveSession } = useReconciliation();
@@ -75,7 +74,7 @@ export default function ReconciliationPage() {
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button className="gap-2"><Plus className="h-4 w-4" /> Nova Reconciliação</Button>
+            <Button className="gap-2 rounded-2xl"><Plus className="h-4 w-4" /> Nova Reconciliação</Button>
           </DialogTrigger>
           <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>Nova Reconciliação Bancária</DialogTitle></DialogHeader>
@@ -112,7 +111,7 @@ export default function ReconciliationPage() {
                 <div className={`p-3 rounded-lg ${Math.abs(difference) < 0.01 ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'}`}>
                   <div className="flex items-center gap-2">
                     {Math.abs(difference) < 0.01 ? <CheckCircle className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
-                    <span className="font-medium">Diferença: {fmt(Math.abs(difference))}</span>
+                    <span className="font-medium">Diferença: {formatCurrency(Math.abs(difference))}</span>
                     {Math.abs(difference) < 0.01 && <span className="text-sm">(Conferido ✓)</span>}
                   </div>
                 </div>
@@ -176,9 +175,9 @@ export default function ReconciliationPage() {
                           {new Date(s.period_start).toLocaleDateString('pt-BR')} — {new Date(s.period_end).toLocaleDateString('pt-BR')}
                         </p>
                         <div className="flex gap-4 text-xs text-muted-foreground mt-2">
-                          <span>Banco: <strong className="text-foreground">{fmt(s.bank_balance)}</strong></span>
-                          <span>App: <strong className="text-foreground">{fmt(s.app_balance)}</strong></span>
-                          <span>Dif: <strong className={isMatch ? 'text-green-500' : 'text-red-500'}>{fmt(s.difference)}</strong></span>
+                          <span>Banco: <strong className="text-foreground">{formatCurrency(s.bank_balance)}</strong></span>
+                          <span>App: <strong className="text-foreground">{formatCurrency(s.app_balance)}</strong></span>
+                          <span>Dif: <strong className={isMatch ? 'text-green-500' : 'text-red-500'}>{formatCurrency(s.difference)}</strong></span>
                         </div>
                         {s.notes && <p className="text-xs text-muted-foreground mt-1 truncate">{s.notes}</p>}
                       </div>

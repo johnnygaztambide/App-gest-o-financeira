@@ -11,8 +11,7 @@ import { useWarranties, getWarrantyStatus, Warranty } from '@/hooks/useWarrantie
 import { useToast } from '@/hooks/use-toast';
 import { differenceInDays, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-
-const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+import { formatCurrency } from '@/lib/format';
 
 const STATUS_CONFIG = {
   valid: { label: 'Válida', icon: ShieldCheck, color: 'text-income', bg: 'bg-income/10' },
@@ -136,7 +135,7 @@ export function WarrantiesTab() {
                       <p className="text-xs text-muted-foreground">
                         {w.type === 'warranty' ? 'Garantia' : 'Seguro'}
                         {w.provider ? ` · ${w.provider}` : ''}
-                        {Number(w.amount) > 0 ? ` · ${fmt(Number(w.amount))}` : ''}
+                        {Number(w.amount) > 0 ? ` · ${formatCurrency(Number(w.amount))}` : ''}
                       </p>
                     </div>
                   </div>

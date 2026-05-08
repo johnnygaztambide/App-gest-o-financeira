@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, Circle, X, Sparkles } from 'lucide-react';
-import { useAccounts } from '@/hooks/useAccounts';
-import { useCards } from '@/hooks/useCards';
-import { useCategories } from '@/hooks/useCategories';
-import { useTransactions } from '@/hooks/useTransactions';
-import { useBudgets } from '@/hooks/useBudgets';
-import { useGoals } from '@/hooks/useGoals';
+import { useAccounts } from '@/features/accounts/hooks/useAccounts';
+import { useCards } from '@/features/cards/hooks/useCards';
+import { useCategories } from '@/shared/hooks/useCategories';
+import { useTransactions } from '@/features/transactions/hooks/useTransactions';
+import { useBudgets } from '@/features/budgets/hooks/useBudgets';
+import { useGoals } from '@/features/goals/hooks/useGoals';
 import { useNavigate } from 'react-router-dom';
 
 const STEPS = [
@@ -21,7 +21,7 @@ export const OnboardingChecklist = () => {
   const { accounts } = useAccounts();
   const { categories } = useCategories();
   const { transactions } = useTransactions();
-  const { budgets } = useBudgets();
+  const { budgets } = useBudgets(new Date());
   const { goals } = useGoals();
   const navigate = useNavigate();
 

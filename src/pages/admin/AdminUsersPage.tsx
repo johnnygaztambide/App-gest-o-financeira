@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
-import { useAdminUsers, usePromoteUser } from '@/hooks/useAdminUsers';
-import { EmptyState } from '@/components/EmptyState';
+import { useAdminUsers, usePromoteUser } from '@/features/admin/hooks/useAdminUsers';
+import { EmptyState } from '@/shared/components/EmptyState';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

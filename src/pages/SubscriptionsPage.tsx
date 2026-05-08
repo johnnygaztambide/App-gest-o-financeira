@@ -9,11 +9,10 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useSubscriptions } from '@/hooks/useSubscriptions';
-import { useCategories } from '@/hooks/useCategories';
+import { useSubscriptions } from '@/features/planning/hooks/useSubscriptions';
+import { useCategories } from '@/shared/hooks/useCategories';
 import { useToast } from '@/hooks/use-toast';
-
-const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+import { formatCurrency } from '@/lib/format';
 
 const FREQ_LABELS: Record<string, { label: string; multiplier: number }> = {
   monthly: { label: 'Mensal', multiplier: 1 },
@@ -83,7 +82,7 @@ export default function SubscriptionsPage() {
           <h1 className="text-2xl font-bold font-display">Assinaturas</h1>
           <p className="text-muted-foreground text-sm">Controle todos os seus serviços recorrentes</p>
         </div>
-        <Button onClick={() => setOpen(true)} className="gap-2"><Plus className="h-4 w-4" /> Nova Assinatura</Button>
+        <Button onClick={() => setOpen(true)} className="gap-2 rounded-2xl"><Plus className="h-4 w-4" /> Nova Assinatura</Button>
       </motion.div>
 
       {/* Summary */}
@@ -94,7 +93,7 @@ export default function SubscriptionsPage() {
               <div className="p-2 rounded-xl bg-primary/20"><DollarSign className="h-5 w-5 text-primary" /></div>
               <div>
                 <p className="text-xs text-muted-foreground">Custo Mensal</p>
-                <p className="text-xl font-bold text-primary">{fmt(totalMonthly)}</p>
+                <p className="text-xl font-bold text-primary">{formatCurrency(totalMonthly)}</p>
               </div>
             </div>
           </CardContent>
@@ -105,7 +104,7 @@ export default function SubscriptionsPage() {
               <div className="p-2 rounded-xl bg-muted"><Calendar className="h-5 w-5 text-muted-foreground" /></div>
               <div>
                 <p className="text-xs text-muted-foreground">Custo Anual</p>
-                <p className="text-xl font-bold">{fmt(totalAnnual)}</p>
+                <p className="text-xl font-bold">{formatCurrency(totalAnnual)}</p>
               </div>
             </div>
           </CardContent>
@@ -186,7 +185,7 @@ export default function SubscriptionsPage() {
                     <Badge variant={daysUntil <= 3 ? 'destructive' : daysUntil <= 7 ? 'secondary' : 'outline'} className="text-xs">
                       {daysUntil <= 0 ? 'Hoje' : `em ${daysUntil}d`}
                     </Badge>
-                    <span className="text-sm font-semibold">{fmt(Number(s.amount))}</span>
+                    <span className="text-sm font-semibold">{formatCurrency(Number(s.amount))}</span>
                   </div>
                 </div>
               );
@@ -229,11 +228,11 @@ export default function SubscriptionsPage() {
                     </div>
                     <div className="flex gap-3 text-xs text-muted-foreground mt-0.5">
                       {s.next_billing_date && <span>Próx: {new Date(s.next_billing_date + 'T00:00:00').toLocaleDateString('pt-BR')}</span>}
-                      <span>≈ {fmt(monthly)}/mês</span>
+                      <span>≈ {formatCurrency(monthly)}/mês</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
-                    <p className="font-bold">{fmt(Number(s.amount))}</p>
+                    <p className="font-bold">{formatCurrency(Number(s.amount))}</p>
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => updateSubscription.mutate({ id: s.id, active: false })} title="Cancelar">
                       <ToggleRight className="h-4 w-4 text-primary" />
                     </Button>
@@ -303,7 +302,9 @@ export default function SubscriptionsPage() {
                 ))}
               </div>
             </div>
-            <Button className="w-full" onClick={handleAdd}>Adicionar Assinatura</Button>
+            <Button className="w-full" onClick={handleAdd} disabled={addSubscription.isPending}>
+              {addSubscription.isPending ? 'Salvando...' : 'Adicionar Assinatura'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

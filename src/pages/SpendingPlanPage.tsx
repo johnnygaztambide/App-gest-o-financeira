@@ -1,16 +1,14 @@
-import { useTransactions } from '@/hooks/useTransactions';
-import { useGoals } from '@/hooks/useGoals';
-import { useProfile } from '@/hooks/useProfile';
+import { useTransactions } from '@/features/transactions/hooks/useTransactions';
+import { useGoals } from '@/features/goals/hooks/useGoals';
+import { useProfile } from '@/shared/hooks/useProfile';
 import { useFinance } from '@/contexts/FinanceContext';
-import { MonthSelector } from '@/components/MonthSelector';
+import { MonthSelector } from '@/shared/components/MonthSelector';
 import { motion } from 'framer-motion';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DollarSign, ArrowDown, Target, Wallet, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { useState } from 'react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-
-const formatCurrency = (v: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+import { formatCurrency } from '@/lib/format';
 
 const SpendingPlanPage = () => {
   const { currentMonth } = useFinance();

@@ -12,13 +12,14 @@ import {
   CommandDialog, CommandEmpty, CommandGroup,
   CommandInput, CommandItem, CommandList, CommandSeparator
 } from '@/components/ui/command';
-import { useTransactions } from '@/hooks/useTransactions';
-import { useCategories } from '@/hooks/useCategories';
-import { useAccounts } from '@/hooks/useAccounts';
-import { useCards } from '@/hooks/useCards';
-import { useGoals } from '@/hooks/useGoals';
+import { useTransactions } from '@/features/transactions/hooks/useTransactions';
+import { useCategories } from '@/shared/hooks/useCategories';
+import { useAccounts } from '@/features/accounts/hooks/useAccounts';
+import { useCards } from '@/features/cards/hooks/useCards';
+import { useGoals } from '@/features/goals/hooks/useGoals';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { formatCurrency } from '@/lib/format';
 
 interface Props {
   open: boolean;
@@ -33,9 +34,6 @@ interface RecentItem {
   icon: any;
   timestamp: number;
 }
-
-const formatCurrency = (v: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
 const TABS = [
   { id: 'all', label: 'Tudo', icon: Globe },

@@ -1,7 +1,7 @@
 import React from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
-import { useAdminStats } from '@/hooks/useAdminStats';
-import { EmptyState } from '@/components/EmptyState';
+import { useAdminStats } from '@/features/admin/hooks/useAdminStats';
+import { EmptyState } from '@/shared/components/EmptyState';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {

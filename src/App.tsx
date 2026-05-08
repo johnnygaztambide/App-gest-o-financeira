@@ -14,13 +14,14 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useServiceWorkerUpdate } from "@/hooks/useServiceWorkerUpdate";
 
 // Lazy loaded pages
-const Index = lazy(() => import("./pages/Index"));
-const TransactionsPage = lazy(() => import("./pages/TransactionsPage"));
-const StatsPage = lazy(() => import("./pages/StatsPage"));
-const BudgetsPage = lazy(() => import("./pages/BudgetsPage"));
-const GoalsPage = lazy(() => import("./pages/GoalsPage"));
-const AccountsPage = lazy(() => import("./pages/AccountsPage"));
-const CardsPage = lazy(() => import("./pages/CardsPage"));
+const Index = lazy(() => import("./features/dashboard"));
+const TransactionsPage = lazy(() => import("./features/transactions"));
+const StatsPage = lazy(() => import("./features/stats"));
+const BudgetsPage = lazy(() => import("./features/budgets"));
+const GoalsPage = lazy(() => import("./features/goals"));
+const AccountsPage = lazy(() => import("./features/accounts"));
+const CardsPage = lazy(() => import("./features/cards"));
+const CategoriesPage = lazy(() => import("./features/categories"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const AuthPage = lazy(() => import("./pages/AuthPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -30,16 +31,14 @@ const MonthCloseoutPage = lazy(() => import("./pages/MonthCloseoutPage"));
 const WatchlistsPage = lazy(() => import("./pages/WatchlistsPage"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
-const CalendarPage = lazy(() => import("./pages/CalendarPage"));
+const CalendarPage = lazy(() => import("./features/calendar"));
 const RecurringPage = lazy(() => import("./pages/RecurringPage"));
 const ReservesPage = lazy(() => import("./pages/ReservesPage"));
 const CalculatorPage = lazy(() => import("./pages/CalculatorPage"));
 const ComparisonPage = lazy(() => import("./pages/ComparisonPage"));
-const JournalPage = lazy(() => import("./pages/JournalPage"));
+const JournalPage = lazy(() => import("./features/journal"));
 const SimulatorPage = lazy(() => import("./pages/SimulatorPage"));
-const VaultPage = lazy(() => import("./pages/VaultPage"));
 const EventsPage = lazy(() => import("./pages/EventsPage"));
-const HabitsPage = lazy(() => import("./pages/HabitsPage"));
 const SharedReportPage = lazy(() => import("./pages/SharedReportPage"));
 const AutomationsPage = lazy(() => import("./pages/AutomationsPage"));
 const NetWorthPage = lazy(() => import("./pages/NetWorthPage"));
@@ -49,15 +48,16 @@ const SplitPage = lazy(() => import("./pages/SplitPage"));
 const AlertsPage = lazy(() => import("./pages/AlertsPage"));
 const SubscriptionsPage = lazy(() => import("./pages/SubscriptionsPage"));
 const MonthlyDigestPage = lazy(() => import("./pages/MonthlyDigestPage"));
-const InvestmentsPage = lazy(() => import("./pages/InvestmentsPage"));
+const InvestmentsPage = lazy(() => import("./features/investments"));
 const ReconciliationPage = lazy(() => import("./pages/ReconciliationPage"));
 const AdminDashboardPage = lazy(() => import("./pages/admin/AdminDashboardPage"));
 const AdminUsersPage = lazy(() => import("./pages/admin/AdminUsersPage"));
 const AdminMetricsPage = lazy(() => import("./pages/admin/AdminMetricsPage"));
 const AdminAuditPage = lazy(() => import("./pages/admin/AdminAuditPage"));
+const IconsShowcase = lazy(() => import("./pages/IconsShowcase"));
 
 // Alert notification checker component
-import { useAlertNotifications } from '@/hooks/useAlertNotifications';
+import { useAlertNotifications } from '@/shared/hooks/useAlertNotifications';
 function AlertNotificationChecker() {
   useAlertNotifications();
   return null;
@@ -93,6 +93,7 @@ const AppRoutes = () => {
             <Route path="/budgets" element={<BudgetsPage />} />
             <Route path="/goals" element={<GoalsPage />} />
             <Route path="/stats" element={<StatsPage />} />
+            <Route path="/categories" element={<CategoriesPage />} />
             <Route path="/spending-plan" element={<SpendingPlanPage />} />
             <Route path="/rules" element={<TransactionRulesPage />} />
             <Route path="/month-closeout" element={<MonthCloseoutPage />} />
@@ -108,7 +109,6 @@ const AppRoutes = () => {
             <Route path="/simulator" element={<SimulatorPage />} />
             <Route path="/vault" element={<Navigate to="/accounts?tab=vault" replace />} />
             <Route path="/events" element={<EventsPage />} />
-            <Route path="/habits" element={<HabitsPage />} />
             <Route path="/automations" element={<AutomationsPage />} />
             <Route path="/net-worth" element={<Navigate to="/accounts?tab=patrimonio" replace />} />
             <Route path="/debts" element={<DebtsPage />} />
@@ -119,6 +119,7 @@ const AppRoutes = () => {
             <Route path="/investments" element={<InvestmentsPage />} />
             <Route path="/reconciliation" element={<ReconciliationPage />} />
             <Route path="/monthly-digest" element={<Navigate to="/stats?tab=digest" replace />} />
+            <Route path="/icons-showcase" element={<IconsShowcase />} />
           </Route>
 
           <Route path="/report/:token" element={<SharedReportPage />} />

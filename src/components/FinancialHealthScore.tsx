@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { useGoals } from '@/hooks/useGoals';
+import { useGoals } from '@/features/goals/hooks/useGoals';
 import { useFinance } from '@/contexts/FinanceContext';
-import { useMoneyFlow } from '@/hooks/useDashboard';
+import { useMoneyFlow } from '@/features/dashboard/hooks/useDashboard';
 import { motion } from 'framer-motion';
 
 const ScoreGauge = ({ score, size = 140 }: { score: number; size?: number }) => {

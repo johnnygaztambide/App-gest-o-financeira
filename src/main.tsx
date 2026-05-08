@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { ThemeProvider } from "next-themes";
 import App from "./App.tsx";
 import "./index.css";
+import "./components/ui/animated-icon.css";
 
 // Apply saved accent color
 const savedAccent = localStorage.getItem('accent_color');

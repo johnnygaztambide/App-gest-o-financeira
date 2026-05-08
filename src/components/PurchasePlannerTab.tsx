@@ -11,8 +11,7 @@ import { usePurchasePlans, PurchasePlan } from '@/hooks/usePurchasePlans';
 import { useToast } from '@/hooks/use-toast';
 import { differenceInMonths, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-
-const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+import { formatCurrency } from '@/lib/format';
 
 function getPlanStatus(plan: PurchasePlan) {
   const today = new Date();
@@ -157,18 +156,18 @@ export function PurchasePlannerTab() {
                 <div className="grid grid-cols-3 gap-3 text-center">
                   <div>
                     <p className="text-xs text-muted-foreground">Guardado</p>
-                    <p className="text-sm font-semibold text-income">{fmt(Number(plan.saved_amount))}</p>
+                    <p className="text-sm font-semibold text-income">{formatCurrency(Number(plan.saved_amount))}</p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Total</p>
-                    <p className="text-sm font-semibold">{fmt(Number(plan.total_amount))}</p>
+                    <p className="text-sm font-semibold">{formatCurrency(Number(plan.total_amount))}</p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">
                       {isDone ? 'Concluído!' : isExpired ? 'Prazo expirado' : 'Guardar/mês'}
                     </p>
                     <p className={`text-sm font-semibold ${isDone ? 'text-income' : isExpired ? 'text-expense' : ''}`}>
-                      {isDone ? '🎉' : isExpired ? fmt(Number(plan.total_amount) - Number(plan.saved_amount)) : fmt(monthlyNeeded)}
+                      {isDone ? '🎉' : isExpired ? formatCurrency(Number(plan.total_amount) - Number(plan.saved_amount)) : formatCurrency(monthlyNeeded)}
                     </p>
                   </div>
                 </div>

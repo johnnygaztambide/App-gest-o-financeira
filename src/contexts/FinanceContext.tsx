@@ -1,11 +1,11 @@
 import React, { createContext, useContext, useState, useMemo, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useAccounts } from '@/hooks/useAccounts';
-import { useCards } from '@/hooks/useCards';
-import { useBudgets } from '@/hooks/useBudgets';
-import { useCategories } from '@/hooks/useCategories';
-import { useTransactions } from '@/hooks/useTransactions';
-import { useDashboardSummary } from '@/hooks/useDashboard';
+import { useAccounts } from '@/features/accounts/hooks/useAccounts';
+import { useCards } from '@/features/cards/hooks/useCards';
+import { useBudgets } from '@/features/budgets/hooks/useBudgets';
+import { useCategories } from '@/shared/hooks/useCategories';
+import { useTransactions } from '@/features/transactions/hooks/useTransactions';
+import { useDashboardSummary } from '@/features/dashboard/hooks/useDashboard';
 
 interface FinanceContextType {
   currentMonth: Date;
@@ -50,8 +50,12 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const getCardInvoice = (cardId: string): number => {
-    const card = cards.find(c => c.id === cardId);
-    return Number((card as any)?.used_limit ?? 0);
+    // Calcula a fatura do cartão somando transações do mês atual
+    const m = currentMonth.getMonth();
+    const y = currentMonth.getFullYear();
+    return txList
+      .filter((t: any) => t.card_id === cardId && t.type === 'expense' && new Date(t.date).getMonth() === m && new Date(t.date).getFullYear() === y)
+      .reduce((sum: number, t: any) => sum + Number(t.amount), 0);
   };
 
   const computed = useMemo(() => {
@@ -60,8 +64,16 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const monthlyExpense = dashboardData?.expense_paid ?? 0;
     const pendingCount = dashboardData?.pending_count ?? 0;
 
-    const totalCreditLimit = cards.reduce((sum, c) => sum + Number((c as any).credit_limit ?? 0), 0);
-    const totalCreditUsed = cards.reduce((sum, c) => sum + Number((c as any).used_limit ?? 0), 0);
+    const totalCreditLimit = cards.reduce((sum, c) => sum + Number((c as any).card_limit ?? (c as any).credit_limit ?? 0), 0);
+    // used_limit calculado dinamicamente das transações do mês
+    const m = currentMonth.getMonth();
+    const y = currentMonth.getFullYear();
+    const totalCreditUsed = cards.reduce((sum, c) => {
+      const cardSpend = txList
+        .filter((t: any) => t.card_id === c.id && t.type === 'expense' && new Date(t.date).getMonth() === m && new Date(t.date).getFullYear() === y)
+        .reduce((s: number, t: any) => s + Number(t.amount), 0);
+      return sum + cardSpend;
+    }, 0);
 
     const budgetAlerts: { categoryName: string; spent: number; limit: number; percentage: number }[] = [];
     for (const budget of budgets) {
@@ -91,24 +103,44 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       totalBalance, monthlyIncome, monthlyExpense, pendingCount,
       totalCreditUsed, totalCreditLimit, budgetAlerts, budgetHealth,
     };
-  }, [accounts, cards, budgets, categories, dashboardData, txList]);
+  }, [accounts, cards, budgets, categories, dashboardData, txList, currentMonth]);
 
-  // Executar automções periodicamente (resiliente)
+  // Executar automações periodicamente — com delay inicial para não bloquear o carregamento
   useEffect(() => {
     if (!user?.id) return;
 
+    let cancelled = false;
+
     const runAutomations = async () => {
+      if (cancelled) return;
       try {
+        // Verificar primeiro se o usuário tem automações ativas antes de importar o engine
+        const { supabase } = await import('@/integrations/supabase/client');
+        const { count } = await supabase
+          .from('automations')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', user.id)
+          .eq('enabled', true)
+          .single();
+
+        if (!count || cancelled) return;
+
         const { executeAutomations } = await import('@/lib/automationEngine');
         await executeAutomations(user.id);
-      } catch (err) {
-        console.error('[FinanceContext] Erro ao executar automções:', err);
+      } catch {
+        // Silencioso — automações são best-effort
       }
     };
 
-    runAutomations();
+    // Delay de 3s no mount para não competir com queries críticas
+    const initialTimer = setTimeout(runAutomations, 3000);
     const interval = setInterval(runAutomations, 5 * 60 * 1000);
-    return () => clearInterval(interval);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
   }, [user?.id]);
 
   return (

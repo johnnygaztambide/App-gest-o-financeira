@@ -8,9 +8,9 @@ import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAutomations, Automation } from '@/hooks/useAutomations';
-import { useReserves } from '@/hooks/useReserves';
-import { useAccounts } from '@/hooks/useAccounts';
-import { useCategories } from '@/hooks/useCategories';
+import { useReserves } from '@/features/planning/hooks/useReserves';
+import { useAccounts } from '@/features/accounts/hooks/useAccounts';
+import { useCategories } from '@/shared/hooks/useCategories';
 import { useToast } from '@/hooks/use-toast';
 import { ResponsiveSheet } from '@/components/ui/responsive-sheet';
 import { getErrorMessage } from '@/lib/network-error';
@@ -136,7 +136,7 @@ export default function AutomationsPage() {
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2"><Zap className="w-6 h-6 text-primary" /> Central de Automações</h1>
           <p className="text-sm text-muted-foreground mt-1">Configure regras automáticas para sua vida financeira</p>
         </div>
-        <Button onClick={() => { resetWizard(); setShowWizard(true); }} size="sm" className="rounded-xl"><Plus className="w-4 h-4 mr-1.5" /> Nova Automação</Button>
+        <Button onClick={() => { resetWizard(); setShowWizard(true); }} size="sm" className="rounded-2xl"><Plus className="w-4 h-4 mr-1.5" /> Nova Automação</Button>
       </div>
 
       {automations.length > 0 && (
@@ -320,7 +320,9 @@ export default function AutomationsPage() {
               <p className="text-xs text-muted-foreground">⚠️ As automações são registradas e executadas manualmente. Suporte a execução automática via agendamento em breve.</p>
               <div className="flex gap-2">
                 <Button onClick={() => setStep('action')} variant="outline" className="flex-1 rounded-xl">Voltar</Button>
-                <Button onClick={handleCreate} className="flex-1 rounded-xl">Criar Automação</Button>
+                <Button onClick={handleCreate} className="flex-1 rounded-xl" disabled={addAutomation.isPending}>
+                {addAutomation.isPending ? 'Criando...' : 'Criar Automação'}
+              </Button>
               </div>
             </>
           )}

@@ -1,14 +1,12 @@
-import { useTransactions } from '@/hooks/useTransactions';
-import { useProfile } from '@/hooks/useProfile';
+import { useTransactions } from '@/features/transactions/hooks/useTransactions';
+import { useProfile } from '@/shared/hooks/useProfile';
 import { motion } from 'framer-motion';
 import { RefreshCw, Pause, Play, ArrowUpCircle, ArrowDownCircle, AlertTriangle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useMemo } from 'react';
-
-const formatCurrency = (v: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+import { formatCurrency } from '@/lib/format';
 
 const RecurringPage = () => {
   const { allTransactions, isLoading, isError, refetch, updateTransaction } = useTransactions();

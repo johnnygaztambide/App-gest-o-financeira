@@ -11,10 +11,9 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Pagination, PaginationContent, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
 import { Progress } from '@/components/ui/progress';
-import { useDebts } from '@/hooks/useDebts';
+import { useDebts } from '@/features/planning/hooks/useDebts';
 import { useToast } from '@/hooks/use-toast';
-
-const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+import { formatCurrency } from '@/lib/format';
 
 type Method = 'snowball' | 'avalanche';
 
@@ -136,7 +135,7 @@ export default function DebtsPage() {
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button className="gap-2"><Plus className="h-4 w-4" /> Nova Dívida</Button>
+            <Button className="gap-2 rounded-2xl"><Plus className="h-4 w-4" /> Nova Dívida</Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader><DialogTitle>Cadastrar Dívida</DialogTitle></DialogHeader>
@@ -191,10 +190,10 @@ export default function DebtsPage() {
       {/* Summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { label: 'Total em Dívidas', value: fmt(totalDebt), color: 'text-destructive' },
-          { label: 'Parcelas/mês', value: fmt(totalMinimum), color: 'text-orange-500' },
+          { label: 'Total em Dívidas', value: formatCurrency(totalDebt), color: 'text-destructive' },
+          { label: 'Parcelas/mês', value: formatCurrency(totalMinimum), color: 'text-orange-500' },
           { label: 'Quitação em', value: months ? `${months} meses` : '—', color: 'text-primary' },
-          { label: 'Total em juros', value: fmt(totalInterest), color: 'text-muted-foreground' },
+          { label: 'Total em juros', value: formatCurrency(totalInterest), color: 'text-muted-foreground' },
         ].map((c, i) => (
           <Card key={i} className="border-0 bg-muted/40">
             <CardContent className="p-4">
@@ -218,7 +217,7 @@ export default function DebtsPage() {
           </div>
           {interestSaved > 0 && (
             <div className="p-3 rounded-lg bg-primary/10 text-sm text-primary">
-              💡 Avalanche economiza <strong>{fmt(interestSaved)}</strong> em juros comparado ao Snowball
+              💡 Avalanche economiza <strong>{formatCurrency(interestSaved)}</strong> em juros comparado ao Snowball
             </div>
           )}
           <div className="flex items-center gap-3">
@@ -261,13 +260,13 @@ export default function DebtsPage() {
                         </div>
                         <div className="flex gap-4 text-xs text-muted-foreground mt-1">
                           <span>Taxa: <strong className="text-foreground">{d.monthly_rate}% a.m.</strong></span>
-                          <span>Mínimo: <strong className="text-foreground">{fmt(Number(d.minimum_payment))}</strong></span>
+                          <span>Mínimo: <strong className="text-foreground">{formatCurrency(Number(d.minimum_payment))}</strong></span>
                         </div>
                         <Progress value={0} className="h-1.5 mt-2" />
                       </div>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
-                      <p className="text-lg font-bold text-destructive">{fmt(Number(d.balance))}</p>
+                      <p className="text-lg font-bold text-destructive">{formatCurrency(Number(d.balance))}</p>
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => deleteDebt.mutate(d.id)}>
                         <Trash2 className="h-3.5 w-3.5 text-destructive" />
                       </Button>

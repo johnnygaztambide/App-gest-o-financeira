@@ -4,12 +4,11 @@ import { TrendingUp, TrendingDown, AlertTriangle, Calendar, RefreshCw } from 'lu
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useTransactions } from '@/hooks/useTransactions';
-import { useAccounts } from '@/hooks/useAccounts';
+import { useTransactions } from '@/features/transactions/hooks/useTransactions';
+import { useAccounts } from '@/features/accounts/hooks/useAccounts';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
-
-const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+import { formatCurrency } from '@/lib/format';
 
 function generateForecast(accounts: any[], allTransactions: any[], horizon: number, accountId: string | null) {
   const today = new Date();
@@ -38,10 +37,10 @@ function generateForecast(accounts: any[], allTransactions: any[], horizon: numb
       const amount = Number(t.amount);
       if (t.type === 'income') {
         runningBalance += amount;
-        events.push(`+${fmt(amount)} ${t.description}`);
+        events.push(`+${formatCurrency(amount)} ${t.description}`);
       } else {
         runningBalance -= amount;
-        events.push(`-${fmt(amount)} ${t.description}`);
+        events.push(`-${formatCurrency(amount)} ${t.description}`);
       }
     });
 
@@ -136,7 +135,7 @@ export default function CashFlowPage() {
                 <p className="font-semibold text-destructive text-sm">Alerta de saldo negativo</p>
                 <p className="text-sm text-muted-foreground">
                   Projeção indica saldo negativo em <strong>{negativeDay} dia{negativeDay !== 1 ? 's' : ''}</strong>.
-                  Saldo mínimo projetado: <strong className="text-destructive">{fmt(minBalance)}</strong>
+                  Saldo mínimo projetado: <strong className="text-destructive">{formatCurrency(minBalance)}</strong>
                 </p>
               </div>
             </CardContent>
@@ -149,19 +148,19 @@ export default function CashFlowPage() {
         <Card className="border-0 bg-muted/40 transition-shadow hover:shadow-md">
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Saldo atual</p>
-            <p className="text-xl font-bold text-primary">{fmt(forecast[0]?.saldo ?? 0)}</p>
+            <p className="text-xl font-bold text-primary">{formatCurrency(forecast[0]?.saldo ?? 0)}</p>
           </CardContent>
         </Card>
         <Card className={`border-0 transition-shadow hover:shadow-md ${minBalance < 0 ? 'bg-destructive/10' : 'bg-muted/40'}`}>
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Saldo mínimo projetado</p>
-            <p className={`text-xl font-bold ${minBalance < 0 ? 'text-destructive' : 'text-foreground'}`}>{fmt(minBalance)}</p>
+            <p className={`text-xl font-bold ${minBalance < 0 ? 'text-destructive' : 'text-foreground'}`}>{formatCurrency(minBalance)}</p>
           </CardContent>
         </Card>
         <Card className="border-0 bg-muted/40 transition-shadow hover:shadow-md">
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Saldo em {horizon} dias</p>
-            <p className="text-xl font-bold">{fmt(forecast[forecast.length - 1]?.saldo ?? 0)}</p>
+            <p className="text-xl font-bold">{formatCurrency(forecast[forecast.length - 1]?.saldo ?? 0)}</p>
           </CardContent>
         </Card>
       </div>
@@ -182,8 +181,8 @@ export default function CashFlowPage() {
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
               <XAxis dataKey="date" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-              <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" tickFormatter={v => fmt(v).replace('R$', '').trim()} />
-              <Tooltip formatter={(v: number) => [fmt(v), 'Saldo']} />
+              <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" tickFormatter={v => formatCurrency(v).replace('R$', '').trim()} />
+              <Tooltip formatter={(v: number) => [formatCurrency(v), 'Saldo']} />
               <ReferenceLine y={0} stroke="hsl(var(--destructive))" strokeDasharray="4 4" strokeWidth={1.5} />
               <Area type="monotone" dataKey="saldo" stroke="hsl(var(--primary))" fill="url(#cfGrad)" strokeWidth={2} dot={false} name="Saldo Projetado" />
             </AreaChart>
@@ -206,7 +205,7 @@ export default function CashFlowPage() {
                     <p key={j} className={`text-xs ${ev.startsWith('+') ? 'text-emerald-500' : 'text-destructive'}`}>{ev}</p>
                   ))}
                 </div>
-                <span className={`text-xs font-semibold flex-shrink-0 ${d.saldo >= 0 ? 'text-foreground' : 'text-destructive'}`}>{fmt(d.saldo)}</span>
+                <span className={`text-xs font-semibold flex-shrink-0 ${d.saldo >= 0 ? 'text-foreground' : 'text-destructive'}`}>{formatCurrency(d.saldo)}</span>
               </div>
             ))}
             {forecast.every(d => d.events.length === 0) && (

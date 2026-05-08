@@ -2,11 +2,11 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { EditTransactionSheet } from "@/components/EditTransactionSheet";
+import { EditTransactionSheet } from "@/features/transactions/components/EditTransactionSheet";
 import { useCategories } from "@/hooks/useCategories";
 import { useAccounts } from "@/hooks/useAccounts";
 import { useCards } from "@/hooks/useCards";
-import { useTransactions, Transaction } from "@/hooks/useTransactions";
+import { useTransactions, Transaction } from "@/features/transactions/hooks/useTransactions";
 import { useToast } from "@/hooks/use-toast";
 
 // Mock Select components to avoid Radix empty string issue

@@ -1,5 +1,5 @@
-import { useTransactionRules } from '@/hooks/useTransactionRules';
-import { useCategories } from '@/hooks/useCategories';
+import { useTransactionRules } from '@/features/transactions/hooks/useTransactionRules';
+import { useCategories } from '@/shared/hooks/useCategories';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { motion } from 'framer-motion';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog';
+import { ConfirmDeleteDialog } from '@/shared/components/ConfirmDeleteDialog';
 
 const TransactionRulesPage = () => {
   const { rules, isLoading, isError, refetch, addRule, deleteRule, applyRulesRetroactively } = useTransactionRules();

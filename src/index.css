@@ -1,61 +1,69 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap');
-
 @layer base {
   :root {
-    /* ─── Light mode (mantido intacto) ─── */
-    --background: 230 15% 95%;
-    --foreground: 230 25% 10%;
+    /* ─── Light mode — DNA Visual "James Dashboard" ─── */
+    /* Background: lavanda cinza suave, exatamente como a referência */
+    --background: 232 22% 93%;
+    --foreground: 230 30% 12%;
 
+    /* Cards: branco puro — flutuam sobre o bg */
     --card: 0 0% 100%;
-    --card-foreground: 230 25% 10%;
+    --card-foreground: 230 30% 12%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 230 25% 10%;
+    --popover-foreground: 230 30% 12%;
 
-    --primary: 152 100% 50%;
-    --primary-foreground: 0 0% 0%;
+    /* Primary: verde mais forte (mais saturado) conforme pedido */
+    --primary: 152 55% 38%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 230 14% 92%;
-    --secondary-foreground: 230 25% 10%;
+    /* Secondary: lavanda claro para hover */
+    --secondary: 232 18% 90%;
+    --secondary-foreground: 230 25% 20%;
 
-    --muted: 230 14% 95%;
-    --muted-foreground: 230 10% 46%;
+    /* Muted: area de fundo suave */
+    --muted: 232 18% 91%;
+    --muted-foreground: 230 12% 48%;
 
-    --accent: 152 100% 92%;
-    --accent-foreground: 152 100% 35%;
+    /* Accent: verde suave */
+    --accent: 152 40% 90%;
+    --accent-foreground: 152 55% 28%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 152 69% 40%;
+    --success: 152 65% 38%;
     --success-foreground: 0 0% 100%;
 
     --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
 
-    --income: 152 69% 40%;
+    --income: 152 65% 38%;
     --expense: 0 72% 51%;
     --transfer: 220 70% 55%;
 
-    --border: 230 13% 89%;
-    --input: 230 13% 89%;
-    --ring: 152 100% 50%;
+    /* Border: ultra sutil no light — os cards vivem de sombra */
+    --border: 232 16% 87%;
+    --input: 232 16% 87%;
+    --ring: 152 55% 38%;
 
-    /* Border radius DNA — 10px base */
-    --radius: 0.625rem;
+    /* Radius DNA — 12px base para o novo design */
+    --radius: 0.75rem;
 
+    /* Sidebar: dark mesmo no light mode — contraste intencional */
     --sidebar-background: 240 20% 10%;
     --sidebar-foreground: 230 15% 75%;
-    --sidebar-primary: 152 100% 50%;
-    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-primary: 152 55% 45%;
+    --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 240 15% 16%;
     --sidebar-accent-foreground: 230 15% 90%;
-    --sidebar-border: 240 15% 18%;
-    --sidebar-ring: 152 100% 50%;
+    --sidebar-border: 240 10% 70%;
+    --sidebar-ring: 152 55% 45%;
   }
 
   .dark {
@@ -75,9 +83,9 @@
     --popover: 240 5% 15%;
     --popover-foreground: 240 10% 95%;
 
-    /* Primary: verde neon — identidade da marca Tyrion */
-    --primary: 152 100% 50%;
-    --primary-foreground: 0 0% 0%;
+    /* Primary: verde sálvia — identidade da marca Tyrion */
+    --primary: 152 38% 52%;
+    --primary-foreground: 0 0% 100%;
 
     /* Secondary: #323235 — hover base */
     --secondary: 240 4% 20%;
@@ -88,8 +96,8 @@
     --muted-foreground: 240 5% 60%;
 
     /* Accent: tom verde para destaques sutis */
-    --accent: 152 80% 18%;
-    --accent-foreground: 152 100% 60%;
+    --accent: 152 15% 17%;
+    --accent-foreground: 152 30% 72%;
 
     /* Destructive: vermelho suave no dark */
     --destructive: 0 62% 50%;
@@ -102,27 +110,27 @@
     --warning: 38 90% 52%;
     --warning-foreground: 0 0% 0%;
 
-    --income: 152 60% 45%;
+    --income: 152 38% 48%;
     --expense: 0 65% 58%;
     --transfer: 220 65% 62%;
 
     /* Border: #3A3A3C — sutil mas definida */
     --border: 240 4% 23%;
     --input: 240 5% 18%;
-    --ring: 152 100% 50%;
+    --ring: 152 38% 52%;
 
     /* ─── Sidebar DNA ─── */
     /* Sidebar: #141416 — mais escuro que o bg para contraste */
     --sidebar-background: 0 0% 5%;
-    --sidebar-foreground: 240 8% 72%;
-    --sidebar-primary: 152 100% 50%;
-    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-foreground: 240 8% 68%;
+    --sidebar-primary: 152 38% 52%;
+    --sidebar-primary-foreground: 0 0% 100%;
     /* Sidebar hover: #232325 */
     --sidebar-accent: 240 5% 14%;
     --sidebar-accent-foreground: 240 10% 92%;
-    /* Sidebar border: #323234 */
-    --sidebar-border: 240 4% 20%;
-    --sidebar-ring: 152 100% 50%;
+    /* Sidebar border: cinza suave */
+    --sidebar-border: 240 4% 55%;
+    --sidebar-ring: 152 38% 52%;
   }
 }
 
@@ -161,7 +169,7 @@
 
   /* ─── Selection DNA ─── */
   ::selection {
-    background: hsl(152 100% 50% / 0.25);
+    background: hsl(152 38% 52% / 0.22);
     color: hsl(var(--foreground));
   }
 }
@@ -182,9 +190,9 @@
     box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.24);
   }
 
-  /* ─── Gradient primário — verde neon para botões de ação ─── */
+  /* ─── Gradient primário — verde sálvia para botões de ação ─── */
   .gradient-primary {
-    background: linear-gradient(135deg, hsl(152 100% 50%), hsl(142 100% 45%));
+    background: linear-gradient(135deg, hsl(152 38% 52%), hsl(142 35% 44%));
     background-size: 200% 200%;
     animation: gradient-shift 8s ease infinite;
   }
@@ -193,17 +201,15 @@
   .gradient-mesh {
     background-color: hsla(230, 15%, 95%, 1);
     background-image:
-      radial-gradient(at 0% 0%, hsla(152, 100%, 50%, 0.12) 0px, transparent 50%),
-      radial-gradient(at 100% 0%, hsla(220, 70%, 55%, 0.08) 0px, transparent 50%),
-      radial-gradient(at 100% 100%, hsla(152, 69%, 40%, 0.04) 0px, transparent 50%);
+      radial-gradient(at 0% 0%, hsla(152, 38%, 50%, 0.05) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, hsla(220, 30%, 55%, 0.04) 0px, transparent 50%);
   }
 
   .dark .gradient-mesh {
     background-color: hsla(240, 6%, 11%, 1);
     background-image:
-      radial-gradient(at 0% 0%, hsla(152, 100%, 50%, 0.12) 0px, transparent 50%),
-      radial-gradient(at 100% 0%, hsla(220, 70%, 55%, 0.08) 0px, transparent 50%),
-      radial-gradient(at 50% 100%, hsla(152, 100%, 50%, 0.06) 0px, transparent 50%);
+      radial-gradient(at 0% 0%, hsla(152, 30%, 40%, 0.06) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, hsla(220, 20%, 40%, 0.04) 0px, transparent 50%);
   }
 
   @keyframes gradient-shift {
@@ -220,11 +226,12 @@
 
   /* ─── Safe areas mobile ─── */
   .safe-bottom {
-    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4.5rem);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem);
   }
 
   .mobile-page-container {
-    @apply p-4 pb-32 max-w-lg mx-auto min-h-screen;
+    @apply p-4 max-w-lg mx-auto;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5.5rem);
   }
 
   /* ─── Shadow DNA — sombra discreta e profissional ─── */
@@ -304,4 +311,79 @@
     color: hsl(var(--primary));
     border-left: 2px solid hsl(var(--primary));
   }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   THEME TRANSITION — suave em todas as propriedades de cor
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+*,
+*::before,
+*::after {
+  transition:
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.2s ease,
+    box-shadow 0.35s ease,
+    fill 0.35s ease,
+    stroke 0.35s ease;
+}
+
+/* Exceções — elementos que NÃO devem ter transition de cor (evita lag em animações) */
+.no-theme-transition,
+.no-theme-transition *,
+[data-radix-popper-content-wrapper],
+[data-radix-scroll-area-viewport],
+svg *,
+canvas,
+video,
+img {
+  transition: none !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   VIEW TRANSITIONS API — tema revela conteúdo real, sem clarão
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Desativa a animação padrão cross-fade da View Transitions API */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* O snapshot antigo fica estático embaixo enquanto o novo se revela */
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   THEME RIPPLE FALLBACK — para browsers sem View Transitions API
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@keyframes theme-ripple-expand {
+  0%   { clip-path: circle(0% at calc(100% - 52px) 28px); }
+  100% { clip-path: circle(150% at calc(100% - 52px) 28px); }
+}
+
+.theme-ripple-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  animation: theme-ripple-expand 0.55s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LORDICON - Estilos para ícones animados
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* A cor é controlada via atributo colors="primary:#52B788" no componente */
+lord-icon {
+  display: inline-block;
 }

@@ -1,4 +1,4 @@
-import { useProfile } from '@/hooks/useProfile';
+import { useProfile } from '@/shared/hooks/useProfile';
 import { useAuth } from '@/contexts/AuthContext';
 import { motion } from 'framer-motion';
 import { User, Camera, Loader2, Mail, Globe, Clock, Calendar, Languages, Save } from 'lucide-react';

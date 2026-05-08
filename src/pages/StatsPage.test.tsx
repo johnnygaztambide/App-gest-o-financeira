@@ -28,7 +28,7 @@ vi.mock("@/hooks/use-toast", () => ({ useToast: vi.fn(() => ({ toast: vi.fn() })
 
 import * as authCtx from "@/contexts/AuthContext";
 import * as finCtx from "@/contexts/FinanceContext";
-import * as txH from "@/hooks/useTransactions";
+import * as txH from "@/features/transactions/hooks/useTransactions";
 import * as catH from "@/hooks/useCategories";
 import * as accH from "@/hooks/useAccounts";
 import * as cardH from "@/hooks/useCards";

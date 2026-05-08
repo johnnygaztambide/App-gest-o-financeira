@@ -4,7 +4,7 @@ import { BarChart3, TrendingUp, TrendingDown, Minus, AlertTriangle, RefreshCw } 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { useTransactions } from '@/hooks/useTransactions';
+import { useTransactions } from '@/features/transactions/hooks/useTransactions';
 import { formatCurrency } from '@/lib/format';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 

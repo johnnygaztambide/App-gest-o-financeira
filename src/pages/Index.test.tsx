@@ -24,7 +24,7 @@ vi.mock("@/components/MonthSelector", () => ({ MonthSelector: () => <div data-mo
 import * as authCtx from "@/contexts/AuthContext";
 import * as finCtx from "@/contexts/FinanceContext";
 import * as accH from "@/hooks/useAccounts";
-import * as txH from "@/hooks/useTransactions";
+import * as txH from "@/features/transactions/hooks/useTransactions";
 import * as goalH from "@/hooks/useGoals";
 import * as catH from "@/hooks/useCategories";
 import * as profH from "@/hooks/useProfile";
@@ -60,7 +60,7 @@ describe("Index.tsx (Dashboard)", () => {
 
   it("1. renderiza cards de resumo (saldo, receitas, despesas)", async () => {
     commonMocks();
-    const { default: Index } = await import("@/pages/Index");
+    const { default: Index } = await import("@/features/dashboard/DashboardPage");
     const { container } = render(<Index />, { wrapper: wrap() });
 
     await waitFor(() => {
@@ -75,7 +75,7 @@ describe("Index.tsx (Dashboard)", () => {
 
   it("2. score de saude financeira aparece (via KPI cards)", async () => {
     commonMocks();
-    const { default: Index } = await import("@/pages/Index");
+    const { default: Index } = await import("@/features/dashboard/DashboardPage");
     render(<Index />, { wrapper: wrap() });
 
     await waitFor(() => {
@@ -86,7 +86,7 @@ describe("Index.tsx (Dashboard)", () => {
 
   it("3. grafico de fluxo de dinheiro carrega", async () => {
     commonMocks();
-    const { default: Index } = await import("@/pages/Index");
+    const { default: Index } = await import("@/features/dashboard/DashboardPage");
     render(<Index />, { wrapper: wrap() });
 
     await waitFor(() => {
@@ -100,7 +100,7 @@ describe("Index.tsx (Dashboard)", () => {
       currentMonth: new Date(2024, 3, 1), setCurrentMonth: vi.fn(), totalBalance: 4700, monthlyIncome: 5000, monthlyExpense: 300, pendingCount: 0, budgetHealth: "warning", totalCreditUsed: 0, totalCreditLimit: 0, getAccountBalance: vi.fn(() => 4700), getCardInvoice: vi.fn(() => 0), budgetAlerts: [{ categoryName: "Alimentação", spent: 850, limit: 1000, percentage: 85 }],
     } as any);
     commonMocks();
-    const { default: Index } = await import("@/pages/Index");
+    const { default: Index } = await import("@/features/dashboard/DashboardPage");
     render(<Index />, { wrapper: wrap() });
 
     await waitFor(() => {
@@ -111,7 +111,7 @@ describe("Index.tsx (Dashboard)", () => {
 
   it("5. loading state enquanto RPCs carregam", async () => {
     commonMocks({ txLoading: true, accLoading: true, txs: [], accs: [] });
-    const { default: Index } = await import("@/pages/Index");
+    const { default: Index } = await import("@/features/dashboard/DashboardPage");
     render(<Index />, { wrapper: wrap() });
 
     await waitFor(() => {
@@ -121,7 +121,7 @@ describe("Index.tsx (Dashboard)", () => {
 
   it("6. empty state quando usuario e novo (sem dados)", async () => {
     commonMocks({ txs: [], accs: [], goals: [] });
-    const { default: Index } = await import("@/pages/Index");
+    const { default: Index } = await import("@/features/dashboard/DashboardPage");
     render(<Index />, { wrapper: wrap() });
 
     await waitFor(() => {

@@ -10,13 +10,12 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useSmartAlerts } from '@/hooks/useSmartAlerts';
-import { useCategories } from '@/hooks/useCategories';
-import { useAccounts } from '@/hooks/useAccounts';
+import { useSmartAlerts } from '@/shared/hooks/useSmartAlerts';
+import { useCategories } from '@/shared/hooks/useCategories';
+import { useAccounts } from '@/features/accounts/hooks/useAccounts';
 import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/lib/network-error';
-
-const fmt = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+import { formatCurrency } from '@/lib/format';
 
 const ALERT_TYPES = [
   { value: 'budget_threshold', label: 'Orçamento atingido (%)', icon: TrendingDown, description: 'Alerta quando uma categoria atinge % do orçamento' },
@@ -71,9 +70,9 @@ export default function AlertsPage() {
     }
     if (alert.type === 'account_balance') {
       const acc = accounts.find(a => a.id === t.account_id);
-      return `Avisa quando ${acc?.name || 'conta'} cair abaixo de ${fmt(t.min_balance || 0)}`;
+      return `Avisa quando ${acc?.name || 'conta'} cair abaixo de ${formatCurrency(t.min_balance || 0)}`;
     }
-    if (alert.type === 'large_transaction') return `Avisa ao lançar transação acima de ${fmt(t.amount || 0)}`;
+    if (alert.type === 'large_transaction') return `Avisa ao lançar transação acima de ${formatCurrency(t.amount || 0)}`;
     if (alert.type === 'goal_no_deposit') return `Avisa quando meta não receber aporte em ${t.days || 30} dias`;
     return '';
   };
@@ -229,7 +228,7 @@ export default function AlertsPage() {
               <Label>Tipo de alerta</Label>
               <div className="grid grid-cols-1 gap-2">
                 {ALERT_TYPES.map(t => (
-                  <button key={t.value} onClick={() => setSelectedType(t.value)} className={`p-3 rounded-lg border text-left transition-all ${selectedType === t.value ? 'border-primary bg-primary/10' : 'border-border bg-muted/40 hover:bg-muted/60'}`}>
+                  <button key={t.value} onClick={() => setSelectedType(t.value)} className={`p-3 rounded-xl border text-left transition-all ${selectedType === t.value ? 'border-primary bg-primary/10' : 'border-border bg-muted/40 hover:bg-muted/60'}`}>
                     <div className="flex items-center gap-2">
                       <t.icon className="h-4 w-4 text-primary flex-shrink-0" />
                       <div>
@@ -272,7 +271,9 @@ export default function AlertsPage() {
             {selectedType === 'goal_no_deposit' && (
               <div className="space-y-1"><Label>Alertar após quantos dias sem aporte</Label><Input type="number" placeholder="30" value={form.threshold} onChange={e => setForm(f => ({ ...f, threshold: e.target.value }))} /></div>
             )}
-            <Button className="w-full" onClick={handleAdd}>Criar Alerta</Button>
+            <Button className="w-full" onClick={handleAdd} disabled={addAlert.isPending}>
+              {addAlert.isPending ? 'Criando...' : 'Criar Alerta'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

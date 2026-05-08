@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { useIsAdmin } from '@/shared/hooks/useIsAdmin';
 import { Loader2 } from 'lucide-react';
 
 export const AdminGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {

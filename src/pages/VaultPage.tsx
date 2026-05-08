@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useVault, VaultItem, VaultCategory } from '@/hooks/useVault';
+import { useVault, VaultItem, VaultCategory } from '@/features/tools/hooks/useVault';
 import { useToast } from '@/hooks/use-toast';
 import { ResponsiveSheet } from '@/components/ui/responsive-sheet';
 import { WarrantiesTab } from '@/components/WarrantiesTab';

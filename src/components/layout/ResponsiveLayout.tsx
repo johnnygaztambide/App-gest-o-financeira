@@ -1,27 +1,44 @@
-import { ReactNode, useState, useEffect } from 'react';
-import { useIsMobile } from '@/hooks/use-mobile';
-import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
-import { AppSidebar } from './AppSidebar';
-import { TopBar } from './TopBar';
-import { BottomNav } from '@/components/BottomNav';
-import { WifiOff } from 'lucide-react';
-import { KeyboardShortcutsModal } from '@/components/KeyboardShortcutsModal';
-import { CommandPalette } from '@/components/CommandPalette';
-import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
-import { useNavigate } from 'react-router-dom';
+import { ReactNode, useState, useEffect, useRef, useCallback } from 'react';
+import { useDeviceType } from '@/shared/hooks/useDeviceType';
+import { useOnlineStatus } from '@/shared/hooks/useOnlineStatus';
+import { useKeyboardShortcuts } from '@/shared/hooks/useKeyboardShortcuts';
+import { useNavigate, useLocation } from 'react-router-dom';
+import {
+  MobileLayout,
+  TabletLayout,
+  NotebookLayout,
+  DesktopLayout,
+  UltrawideLayout,
+} from './device-layouts';
 
 interface Props {
   children: ReactNode;
 }
 
+/**
+ * ResponsiveLayout - Orquestrador de Layouts por Dispositivo
+ * 
+ * Este componente detecta o tipo de dispositivo e renderiza o layout apropriado.
+ * Cada layout é COMPLETAMENTE ISOLADO - não há código compartilhado entre eles.
+ * 
+ * Dispositivos suportados:
+ * - Mobile: < 768px (smartphones)
+ * - Tablet: 768px - 1023px (tablets)
+ * - Notebook: 1024px - 1439px (laptops)
+ * - Desktop: 1440px - 2559px (monitores 24"-27")
+ * - Ultrawide: >= 2560px (monitores 32"+, ultrawide)
+ */
 export const ResponsiveLayout = ({ children }: Props) => {
-  const isMobile = useIsMobile();
+  const device = useDeviceType();
   const { isOffline } = useOnlineStatus();
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const scrollRef = useRef<HTMLDivElement>(null);
 
+  // Keyboard shortcuts
   useKeyboardShortcuts({
     onNavigate: (path) => navigate(path),
     onShowHelp: () => setShowShortcuts(true),
@@ -41,40 +58,51 @@ export const ResponsiveLayout = ({ children }: Props) => {
     return () => window.removeEventListener('keydown', handler);
   }, []);
 
-  const offlineBanner = isOffline ? (
-    <div className="bg-warning/10 text-warning border-b border-warning/20 px-4 py-2 text-xs font-medium flex items-center gap-2 justify-center">
-      <WifiOff className="w-3.5 h-3.5" /> Você está offline — alguns dados podem estar desatualizados
-    </div>
-  ) : null;
+  // Scroll-aware TopBar shadow
+  const handleScroll = useCallback(() => {
+    setScrolled((scrollRef.current?.scrollTop ?? 0) > 8);
+  }, []);
 
-  if (isMobile) {
-    return (
-      <div className="min-h-screen bg-background">
-        {offlineBanner}
-        <div className="mobile-page-container">
-          {children}
-        </div>
-        <BottomNav />
-        <KeyboardShortcutsModal open={showShortcuts} onOpenChange={setShowShortcuts} />
-        <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} />
-      </div>
-    );
+  // Reset scroll position on route change
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+    setScrolled(false);
+  }, [location.pathname]);
+
+  // Props compartilhadas entre layouts
+  const layoutProps = {
+    children,
+    isOffline,
+    showShortcuts,
+    setShowShortcuts,
+    cmdOpen,
+    setCmdOpen,
+    scrolled,
+    scrollRef,
+    handleScroll,
+  };
+
+  // Renderiza o layout apropriado baseado no tipo de dispositivo
+  switch (device.type) {
+    case 'mobile':
+      return <MobileLayout {...layoutProps} />;
+    
+    case 'tablet':
+      return <TabletLayout {...layoutProps} />;
+    
+    case 'notebook':
+      return <NotebookLayout {...layoutProps} />;
+    
+    case 'desktop':
+      return <DesktopLayout {...layoutProps} />;
+    
+    case 'ultrawide':
+      return <UltrawideLayout {...layoutProps} />;
+    
+    default:
+      // Fallback para desktop se algo der errado
+      return <DesktopLayout {...layoutProps} />;
   }
-
-  return (
-    <SidebarProvider>
-      <AppSidebar onSearchOpen={() => setCmdOpen(true)} />
-      <SidebarInset>
-        <main className="flex-1 overflow-auto bg-background h-full w-full">
-          {offlineBanner}
-          <TopBar cmdOpen={cmdOpen} onCmdOpenChange={setCmdOpen} />
-          <div className="p-6 max-w-7xl mx-auto animate-in fade-in duration-700">
-            {children}
-          </div>
-        </main>
-      </SidebarInset>
-      <KeyboardShortcutsModal open={showShortcuts} onOpenChange={setShowShortcuts} />
-      <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} />
-    </SidebarProvider>
-  );
 };
