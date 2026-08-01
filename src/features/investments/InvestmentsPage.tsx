@@ -1,3 +1,4 @@
+import { getErrorMessage } from '@/lib/network-error';
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Plus, Trash2, TrendingUp, Search, Pencil } from 'lucide-react';
@@ -58,7 +59,7 @@ export default function InvestmentsPage() {
       setForm({ name: '', type: 'fixed_income', invested_amount: '', current_amount: '', monthly_rate: '', purchase_date: new Date().toISOString().split('T')[0], maturity_date: '', color: '#3B82F6', icon: 'trending-up', notes: '' });
       setOpen(false);
       toast({ title: 'Investimento adicionado' });
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    } catch (e: unknown) { toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' }); }
   };
 
   const handleEdit = (inv: any) => {
@@ -88,7 +89,7 @@ export default function InvestmentsPage() {
       setEditing(null);
       setOpen(false);
       toast({ title: 'Investimento atualizado' });
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    } catch (e: unknown) { toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' }); }
   };
 
   const handleDelete = (id: string) => {

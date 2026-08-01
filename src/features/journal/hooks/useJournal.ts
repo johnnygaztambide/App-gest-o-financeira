@@ -1,6 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useCrud } from '@/shared/hooks/useCrud';
 
 export interface JournalEntry {
   id: string;
@@ -17,64 +15,17 @@ export interface JournalEntry {
 }
 
 export function useJournal() {
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-
-  const query = useQuery({
-    queryKey: ['financial_journal', user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('financial_journal')
-        .select('*')
-        .order('date', { ascending: false });
-      if (error) throw error;
-      return data as JournalEntry[];
-    },
-    enabled: !!user,
-    staleTime: 2 * 60 * 1000,
-    gcTime: 5 * 60 * 1000,
-  });
-
-  const addEntry = useMutation({
-    mutationFn: async (entry: Omit<JournalEntry, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => {
-      const { data, error } = await supabase
-        .from('financial_journal')
-        .insert({ ...entry, user_id: user!.id })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['financial_journal'] }),
-  });
-
-  const updateEntry = useMutation({
-    mutationFn: async ({ id, ...updates }: Partial<JournalEntry> & { id: string }) => {
-      const { data, error } = await supabase
-        .from('financial_journal')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['financial_journal'] }),
-  });
-
-  const deleteEntry = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from('financial_journal').delete().eq('id', id);
-      if (error) throw error;
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['financial_journal'] }),
+  const crud = useCrud<JournalEntry, JournalEntry, Partial<JournalEntry>>({
+    table: 'financial_journal',
+    queryKey: 'financial_journal',
+    order: { column: 'date', ascending: false },
   });
 
   return {
-    entries: query.data ?? [],
-    isLoading: query.isLoading,
-    addEntry,
-    updateEntry,
-    deleteEntry,
+    entries: crud.data,
+    isLoading: crud.isLoading,
+    addEntry: crud.add,
+    updateEntry: crud.update,
+    deleteEntry: crud.remove,
   };
 }

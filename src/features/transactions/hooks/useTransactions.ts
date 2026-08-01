@@ -7,6 +7,13 @@ export type Transaction = Tables<'transactions'>;
 export type TransactionInsert = TablesInsert<'transactions'>;
 export type TransactionUpdate = TablesUpdate<'transactions'>;
 
+/**
+ * Hook central de transacoes com polling agressivo.
+ *
+ * A cada 2 segundos o React Query verifica se ha transacoes novas.
+ * Isto garante que mudancas feitas pelo MCP/Edge Functions aparecem
+ * em menos de 2 segundos, sem necessidade de F5.
+ */
 export function useTransactions(month?: Date) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -27,13 +34,15 @@ export function useTransactions(month?: Date) {
       return data;
     },
     enabled: !!user,
-    staleTime: 30 * 1000,          // 30 segundos
-    gcTime: 5 * 60 * 1000,          // 5 minutos
+    staleTime: 1_000,                // 1s — agressivo
+    gcTime: 5 * 60 * 1000,
+    refetchInterval: 2_000,          // Polling a cada 2s
+    refetchOnWindowFocus: true,
   });
 
   // Query para histórico recente (últimas 200 transações) — usado para sugestões e regras
   // Não busca tudo para evitar sobrecarga em contas com histórico longo
-  const allTransactionsQuery = useQuery({
+const allTransactionsQuery = useQuery({
     queryKey: ['transactions_all', user?.id],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -45,8 +54,9 @@ export function useTransactions(month?: Date) {
       return data;
     },
     enabled: !!user,
-    staleTime: 60 * 1000,          // 1 minuto — muda menos que o mês atual
+    staleTime: 2_000,
     gcTime: 10 * 60 * 1000,
+    refetchInterval: 3_000,
   });
 
   const addTransaction = useMutation({
@@ -261,6 +271,9 @@ export function useTransactions(month?: Date) {
     transactions: query.data ?? [],
     allTransactions: allTransactionsQuery.data ?? [],
     isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error as Error | null,
+    refetch: query.refetch,
     addTransaction,
     updateTransaction,
     deleteTransaction,

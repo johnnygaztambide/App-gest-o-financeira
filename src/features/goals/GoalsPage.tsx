@@ -1,3 +1,4 @@
+import { getErrorMessage } from '@/lib/network-error';
 import { useGoals } from '@/features/goals/hooks/useGoals';
 import { useAccounts } from '@/features/accounts/hooks/useAccounts';
 import { useProfile } from '@/shared/hooks/useProfile';
@@ -121,7 +122,7 @@ const GoalsPage = () => {
 
       // Sum income transactions in this month (as proxy for savings)
       const monthAmount = (allTransactions || [])
-        .filter((t: any) => t.type === 'income' && t.date?.startsWith(yearMonth))
+        .filter((t) => t.type === 'income' && t.date?.startsWith(yearMonth))
         .reduce((s: number, t: any) => s + Number(t.amount), 0);
 
       months.push({ month: monthLabel, amount: monthAmount });
@@ -147,8 +148,8 @@ const GoalsPage = () => {
       } as any);
       setShowAdd(false); setName(''); setTargetAmount(''); setDeadline(''); setLinkedAccountId(''); setAutoAmount('');
       toast({ title: 'Meta criada!' });
-    } catch (e: any) {
-      toast({ title: 'Erro', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -158,8 +159,8 @@ const GoalsPage = () => {
       await contribute.mutateAsync({ id: showContribute, amount: parseFloat(contributeAmount) });
       setShowContribute(null); setContributeAmount('');
       toast({ title: 'Aporte realizado!' });
-    } catch (e: any) {
-      toast({ title: 'Erro', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -168,8 +169,8 @@ const GoalsPage = () => {
     try {
       await deleteGoal.mutateAsync(deleteId);
       toast({ title: 'Meta removida' });
-    } catch (e: any) {
-      toast({ title: 'Erro', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' });
     }
     setDeleteId(null);
   };
@@ -342,7 +343,7 @@ const GoalsPage = () => {
 
             {/* Sort by - pill */}
             <Select value={sortBy} onValueChange={(v) => { setSortBy(v as typeof sortBy); setCurrentPage(1); }}>
-              <SelectTrigger className="flex items-center justify-center h-10 px-4 rounded-full border border-border bg-card hover:bg-muted transition-colors w-auto shadow-none focus:ring-0">
+              <SelectTrigger className="flex items-center justify-center h-10 px-4 rounded-full border border-border bg-card hover:bg-muted transition-colors w-auto  focus:ring-0">
                 <SelectValue>{SORT_LABELS[sortBy]}</SelectValue>
                 <ChevronDown className="w-3.5 h-3.5 ml-1 text-muted-foreground" />
               </SelectTrigger>
@@ -361,7 +362,7 @@ const GoalsPage = () => {
 
           <Button
             onClick={() => setShowAdd(true)}
-            className="h-10 px-5 gap-2 rounded-lg font-medium text-sm shadow-none bg-primary text-primary-foreground hover:bg-primary/90 transition-opacity"
+            className="h-10 px-5 gap-2 rounded-lg font-medium text-sm  bg-primary text-primary-foreground hover:bg-primary/90 transition-opacity"
           >
             <Plus className="w-4 h-4" />
             <span>Nova meta</span>
@@ -588,3 +589,4 @@ const GoalsPage = () => {
 };
 
 export default GoalsPage;
+

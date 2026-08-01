@@ -44,9 +44,9 @@ export function ColorPicker({ value, onChange }: ColorPickerProps) {
             type="button"
             onClick={() => onChange(color)}
             className={cn(
-              'w-7 h-7 rounded-lg border-2 transition-all duration-150 hover:scale-110 hover:shadow-md',
+              'w-7 h-7 rounded-lg border-2 transition-all duration-150 hover:scale-110 ',
               value === color
-                ? 'border-white scale-110 shadow-lg'
+                ? 'border-white scale-110 '
                 : 'border-transparent'
             )}
             style={{ backgroundColor: color }}
@@ -54,7 +54,7 @@ export function ColorPicker({ value, onChange }: ColorPickerProps) {
           >
             {value === color && (
               <Check
-                className="w-3 h-3 m-auto text-white drop-shadow"
+                className="w-3 h-3 m-auto text-white "
                 strokeWidth={3}
               />
             )}
@@ -81,3 +81,5 @@ export function ColorPicker({ value, onChange }: ColorPickerProps) {
     </div>
   );
 }
+
+

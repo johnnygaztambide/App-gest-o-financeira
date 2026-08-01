@@ -58,7 +58,7 @@ export const TagInput = ({ value, onChange, allTags, placeholder = 'Adicionar ta
         />
       </div>
       {showSuggestions && filtered.length > 0 && (
-        <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-card border rounded-xl shadow-lg p-1 max-h-40 overflow-y-auto">
+        <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-card border rounded-xl  p-1 max-h-40 overflow-y-auto">
           {filtered.map(tag => (
             <button
               key={tag}
@@ -73,3 +73,4 @@ export const TagInput = ({ value, onChange, allTags, placeholder = 'Adicionar ta
     </div>
   );
 };
+

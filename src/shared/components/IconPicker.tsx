@@ -100,7 +100,7 @@ const IconButton = memo(({ name, component: IconComponent, isSelected, onClick }
     onClick={() => onClick(name)}
     className={cn(
       "flex flex-col items-center justify-center h-10 rounded-xl transition-all hover:bg-secondary/80 hover:scale-110",
-      isSelected && "bg-primary text-primary-foreground shadow-md hover:bg-primary/90 hover:scale-100"
+      isSelected && "bg-primary text-primary-foreground  hover:bg-primary/90 hover:scale-100"
     )}
     title={name}
     aria-label={`Ícone ${name}`}
@@ -169,13 +169,13 @@ export function IconPicker({ value, onChange, className }: IconPickerProps) {
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className={cn("h-12 w-12 p-0 flex items-center justify-center bg-secondary border-0 shadow-sm shrink-0", className)}
+          className={cn("h-12 w-12 p-0 flex items-center justify-center bg-secondary border-0  shrink-0", className)}
           aria-label="Selecionar ícone"
         >
           {renderIcon(value, "w-6 h-6")}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[340px] p-0 rounded-2xl border-border/50 shadow-xl overflow-hidden" align="start">
+      <PopoverContent className="w-[340px] p-0 rounded-2xl border-border/50  overflow-hidden" align="start">
         
         {/* Search Header */}
         <div className="p-3 bg-secondary/30 border-b border-border/50">
@@ -186,7 +186,7 @@ export function IconPicker({ value, onChange, className }: IconPickerProps) {
               aria-label="Buscar ícones"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="pl-9 bg-background border-border/50 h-10 rounded-xl shadow-sm text-sm"
+              className="pl-9 bg-background border-border/50 h-10 rounded-xl  text-sm"
             />
           </div>
         </div>
@@ -230,3 +230,4 @@ export function IconPicker({ value, onChange, className }: IconPickerProps) {
     </Popover>
   );
 }
+

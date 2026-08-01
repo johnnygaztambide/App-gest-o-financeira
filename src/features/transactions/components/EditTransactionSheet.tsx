@@ -1,3 +1,4 @@
+import { getErrorMessage } from '@/lib/network-error';
 import { ResponsiveSheet } from '@/components/ui/responsive-sheet';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -176,8 +177,8 @@ export const EditTransactionSheet = ({ open, onOpenChange, transaction }: Props)
       toast({ title: editAll ? 'Parcelas atualizadas!' : 'Lançamento atualizado!' });
       setShowInstallmentDialog(false);
       onOpenChange(false);
-    } catch (e: any) {
-      toast({ title: 'Erro', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }
@@ -322,12 +323,12 @@ export const EditTransactionSheet = ({ open, onOpenChange, transaction }: Props)
           {txType !== 'transfer' && (
             <div>
               <Label htmlFor="edit-tx-account" className="text-xs text-muted-foreground">Conta</Label>
-              <Select value={selectedAccountId} onValueChange={setSelectedAccountId}>
+              <Select value={selectedAccountId} onValueChange={(v) => setSelectedAccountId(v === '__none__' ? '' : v)}>
                 <SelectTrigger id="edit-tx-account" className="mt-1 bg-secondary border-0 h-12 rounded-xl">
                   <SelectValue placeholder="Selecione" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Nenhuma</SelectItem>
+                  <SelectItem value="__none__">Nenhuma</SelectItem>
                   {accounts.filter(a => !a.archived).map(acc => (
                     <SelectItem key={acc.id} value={acc.id}>
                       {acc.name} — {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(acc.balance))}
@@ -359,12 +360,12 @@ export const EditTransactionSheet = ({ open, onOpenChange, transaction }: Props)
           {txType === 'expense' && (
             <div>
               <Label htmlFor="edit-tx-card" className="text-xs text-muted-foreground">Cartão</Label>
-              <Select value={selectedCardId} onValueChange={setSelectedCardId}>
+              <Select value={selectedCardId} onValueChange={(v) => setSelectedCardId(v === '__none__' ? '' : v)}>
                 <SelectTrigger id="edit-tx-card" className="mt-1 bg-secondary border-0 h-12 rounded-xl">
                   <SelectValue placeholder="Nenhum" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Nenhum</SelectItem>
+                  <SelectItem value="__none__">Nenhum</SelectItem>
                   {cards.map(card => (
                     <SelectItem key={card.id} value={card.id}>
                       {card.name} •••• {card.last_digits || '0000'}

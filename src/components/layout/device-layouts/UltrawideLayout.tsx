@@ -2,8 +2,7 @@ import { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
 import { WifiOff } from 'lucide-react';
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
-import { AppSidebar } from '../AppSidebar';
+import { IconDock } from '../IconDock';
 import { TopBar } from '../TopBar';
 import { KeyboardShortcutsModal } from '@/components/KeyboardShortcutsModal';
 import { CommandPalette } from '@/components/CommandPalette';
@@ -22,13 +21,9 @@ interface UltrawideLayoutProps {
 
 /**
  * Layout isolado para ULTRAWIDE (>= 2560px)
- * - Monitores 32"+ (4K, 5K, Ultrawide 21:9, 32:9)
- * - Sidebar expandida com informações extras
- * - TopBar com controles adicionais
- * - Grid 5-6 colunas
- * - Aproveitamento máximo do espaço horizontal
- * - Max-width: 2400px
- * - Possibilidade de split-view no futuro
+ * - IconDock fixa à esquerda (64px)
+ * - TopBar full-width com pill navigation
+ * - Espaçamento generoso, max-width amplo
  */
 export const UltrawideLayout = ({
   children,
@@ -50,16 +45,19 @@ export const UltrawideLayout = ({
   ) : null;
 
   return (
-    <SidebarProvider>
-      <AppSidebar onSearchOpen={() => setCmdOpen(true)} />
+    <div className="flex h-svh bg-background overflow-hidden">
+      {/* ── Icon Dock ── */}
+      <IconDock />
 
-      <SidebarInset className="!min-h-0 h-svh overflow-hidden flex flex-col">
+      {/* ── Área principal ── */}
+      <div className="flex-1 flex flex-col min-w-0 relative">
         {offlineBanner}
 
         <TopBar
           cmdOpen={cmdOpen}
           onCmdOpenChange={setCmdOpen}
           scrolled={scrolled}
+          onSearchClick={() => setCmdOpen(true)}
         />
 
         <div
@@ -80,10 +78,10 @@ export const UltrawideLayout = ({
             </motion.div>
           </AnimatePresence>
         </div>
-      </SidebarInset>
+      </div>
 
       <KeyboardShortcutsModal open={showShortcuts} onOpenChange={setShowShortcuts} />
       <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} />
-    </SidebarProvider>
+    </div>
   );
 };

@@ -29,8 +29,10 @@ export const formatDate = (dateStr: string, format: string = 'DD/MM/YYYY'): stri
   const day = String(d.getDate()).padStart(2, '0');
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const year = d.getFullYear();
+  const SHORT_MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
   
   if (format === 'MM/DD/YYYY') return `${month}/${day}/${year}`;
+  if (format === 'DD MMM') return `${day} ${SHORT_MONTHS[d.getMonth()]}`;
   return `${day}/${month}/${year}`;
 };
 

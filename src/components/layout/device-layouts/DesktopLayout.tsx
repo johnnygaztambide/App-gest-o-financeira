@@ -2,8 +2,7 @@ import { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
 import { WifiOff } from 'lucide-react';
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
-import { AppSidebar } from '../AppSidebar';
+import { IconDock } from '../IconDock';
 import { TopBar } from '../TopBar';
 import { KeyboardShortcutsModal } from '@/components/KeyboardShortcutsModal';
 import { CommandPalette } from '@/components/CommandPalette';
@@ -22,12 +21,9 @@ interface DesktopLayoutProps {
 
 /**
  * Layout isolado para DESKTOP (1440px - 2559px)
- * - Monitores 24"-27" (Full HD, 2K, QHD)
- * - Sidebar expandida
- * - TopBar completa com todos os controles
- * - Grid 4 colunas
- * - Espaçamento generoso
- * - Max-width: 1600px
+ * - IconDock fixa à esquerda (64px)
+ * - TopBar full-width com pill navigation
+ * - Conteúdo scrollável com max-width
  */
 export const DesktopLayout = ({
   children,
@@ -49,16 +45,19 @@ export const DesktopLayout = ({
   ) : null;
 
   return (
-    <SidebarProvider>
-      <AppSidebar onSearchOpen={() => setCmdOpen(true)} />
+    <div className="flex h-svh bg-background overflow-hidden">
+      {/* ── Icon Dock (sidebar fixa de ícones) ── */}
+      <IconDock />
 
-      <SidebarInset className="!min-h-0 h-svh overflow-hidden flex flex-col">
+      {/* ── Área principal ── */}
+      <div className="flex-1 flex flex-col min-w-0 relative">
         {offlineBanner}
 
         <TopBar
           cmdOpen={cmdOpen}
           onCmdOpenChange={setCmdOpen}
           scrolled={scrolled}
+          onSearchClick={() => setCmdOpen(true)}
         />
 
         <div
@@ -79,10 +78,10 @@ export const DesktopLayout = ({
             </motion.div>
           </AnimatePresence>
         </div>
-      </SidebarInset>
+      </div>
 
       <KeyboardShortcutsModal open={showShortcuts} onOpenChange={setShowShortcuts} />
       <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} />
-    </SidebarProvider>
+    </div>
   );
 };

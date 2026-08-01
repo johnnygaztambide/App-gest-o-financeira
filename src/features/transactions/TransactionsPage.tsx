@@ -1,3 +1,4 @@
+import { getErrorMessage } from '@/lib/network-error';
 import { useTransactions } from '@/features/transactions/hooks/useTransactions';
 import { useCategories } from '@/shared/hooks/useCategories';
 import { useAccounts } from '@/features/accounts/hooks/useAccounts';
@@ -26,7 +27,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { Receipt } from 'lucide-react';
 import { ConfirmDeleteDialog } from '@/shared/components/ConfirmDeleteDialog';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, formatDate } from '@/lib/format';
 import { useDebounce } from '@/shared/hooks/useDebounce';
 import { LordIcon } from '@/shared/components/LordIcon';
 import { LORDICON } from '@/shared/components/icons/lordicon-catalog';
@@ -157,10 +158,10 @@ const FilterPill = ({
       whileTap="tap"
       className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-sm font-medium transition-all duration-200 ${
         active 
-          ? 'bg-primary/15 text-primary border-primary/30 shadow-sm' 
+          ? 'bg-primary/15 text-primary border-primary/30 ' 
           : expanded
-            ? 'bg-muted/60 text-foreground border-border/60 shadow-sm'
-            : 'bg-muted/30 text-muted-foreground/80 border-border/40 hover:bg-muted/50 hover:text-foreground hover:border-border/60'
+            ? 'bg-muted/60 text-foreground border-border '
+            : 'bg-muted/30 text-muted-foreground/80 border-border/40 hover:bg-muted/50 hover:text-foreground '
       }`}
     >
       {icon}
@@ -183,7 +184,7 @@ const FilterPopover = ({
     <PopoverTrigger asChild>
       {trigger}
     </PopoverTrigger>
-    <PopoverContent className="w-56 p-3 space-y-2 bg-card border shadow-lg rounded-xl">
+    <PopoverContent className="w-56 p-3 space-y-2 bg-card border  rounded-xl">
       {children}
     </PopoverContent>
   </Popover>
@@ -281,7 +282,7 @@ const TransactionsPage = () => {
       await deleteTransaction.mutateAsync(id);
       toast({ title: 'Lançamento removido' });
     }
-    catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' }); }
     setDeleteTxId(null);
   };
 
@@ -366,7 +367,7 @@ const TransactionsPage = () => {
   });
 
   // Filter transactions — usa debouncedSearch para não re-renderizar a cada tecla
-  const filtered = transactions.filter((tx: any) => {
+  const filtered = transactions.filter((tx) => {
     if (debouncedSearch && !tx.description.toLowerCase().includes(debouncedSearch.toLowerCase()) &&
       !(tx.category?.name || '').toLowerCase().includes(debouncedSearch.toLowerCase()) &&
       !(tx.tags || []).some((t: string) => t.toLowerCase().includes(debouncedSearch.toLowerCase()))) return false;
@@ -392,7 +393,7 @@ const TransactionsPage = () => {
 
   // Group by date (for mobile)
   const grouped: Record<string, typeof filtered> = {};
-  filtered.forEach((tx: any) => {
+  filtered.forEach((tx) => {
     const key = new Date(tx.date).toLocaleDateString('pt-BR');
     if (!grouped[key]) grouped[key] = [];
     grouped[key].push(tx);
@@ -402,13 +403,13 @@ const TransactionsPage = () => {
 
   const clearFilters = () => { setSearchQuery(''); setFilterType('all'); setFilterCategory('all'); setFilterStatus('all'); setFilterMinAmount(''); setFilterMaxAmount(''); setFilterAccountId('all'); };
 
-  const getAccountOrCardName = (tx: any) => {
+  const getAccountOrCardName = (tx) => {
     if (tx.account_id) return accounts.find(a => a.id === tx.account_id)?.name;
     if (tx.card_id) return cards.find(c => c.id === tx.card_id)?.name;
     return null;
   };
 
-  const getMethodLabel = (tx: any) => {
+  const getMethodLabel = (tx) => {
     if (tx.card_id) {
       const card = cards.find(c => c.id === tx.card_id);
       return card ? `${card.name} ••${card.last_digits || '00'}` : 'Cartão';
@@ -433,7 +434,7 @@ const TransactionsPage = () => {
     if (selectedIds.size === filtered.length) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(filtered.map((t: any) => t.id)));
+      setSelectedIds(new Set(filtered.map((t) => t.id)));
     }
   };
 
@@ -454,22 +455,22 @@ const TransactionsPage = () => {
           </button>
         ),
       });
-    } catch (e: any) {
-      toast({ title: 'Erro', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' });
     }
   };
 
-  const handleDuplicate = async (tx: any) => {
+  const handleDuplicate = async (tx) => {
     try { await duplicateTransaction.mutateAsync(tx); toast({ title: 'Lançamento duplicado!' }); }
-    catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' }); }
   };
 
-  const handleReverse = async (tx: any) => {
+  const handleReverse = async (tx) => {
     try { await reverseTransaction.mutateAsync(tx); toast({ title: 'Estorno criado!' }); }
-    catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' }); }
   };
 
-  const handleEdit = (tx: any) => { setEditingTx(tx); setEditSheetOpen(true); };
+  const handleEdit = (tx) => { setEditingTx(tx); setEditSheetOpen(true); };
 
   // Bulk actions
   const handleBulkCategory = async () => {
@@ -478,7 +479,7 @@ const TransactionsPage = () => {
       await bulkUpdateCategory.mutateAsync({ ids: Array.from(selectedIds), categoryId: bulkCategoryId });
       toast({ title: `Categoria alterada em ${selectedIds.size} transação(ões)` });
       clearSelection(); setBulkCategoryDialog(false); setBulkCategoryId('');
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    } catch (e: unknown) { toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' }); }
   };
 
   const handleBulkTag = async () => {
@@ -487,7 +488,7 @@ const TransactionsPage = () => {
       await bulkAddTag.mutateAsync({ ids: Array.from(selectedIds), tag: bulkTagValue.trim() });
       toast({ title: `Tag adicionada em ${selectedIds.size} transação(ões)` });
       clearSelection(); setBulkTagDialog(false); setBulkTagValue('');
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    } catch (e: unknown) { toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' }); }
   };
 
   const handleBulkPaid = async () => {
@@ -495,7 +496,7 @@ const TransactionsPage = () => {
       await bulkTogglePaid.mutateAsync({ ids: Array.from(selectedIds), paid: true });
       toast({ title: `${selectedIds.size} transação(ões) marcada(s) como paga(s)` });
       clearSelection();
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    } catch (e: unknown) { toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' }); }
   };
 
   const handleBulkDelete = async () => {
@@ -503,7 +504,7 @@ const TransactionsPage = () => {
       await bulkDelete.mutateAsync(Array.from(selectedIds));
       toast({ title: `${selectedIds.size} transação(ões) excluída(s)` });
       clearSelection();
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    } catch (e: unknown) { toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' }); }
   };
 
   const toggleSort = (field: 'date' | 'amount') => {
@@ -531,7 +532,7 @@ const TransactionsPage = () => {
   }
   if (filterStatus !== 'all') activeFilters.push({ label: filterStatus === 'paid' ? 'Pago' : 'Pendente', onRemove: () => setFilterStatus('all') });
 
-  // ──── DESKTOP VIEW ────
+  // ━━━━ DESKTOP VIEW ━━━━
   if (!isMobile) {
     return (
       <div className="p-4 lg:p-6 max-w-[1600px] mx-auto">
@@ -547,10 +548,10 @@ const TransactionsPage = () => {
             </button>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" className="rounded-full gap-2 h-10 px-4 font-medium border-border/50 hover:border-border transition-all" onClick={() => setShowImport(true)}>
+            <Button variant="outline" size="sm" className="rounded-full gap-2 h-10 px-4 font-medium border-border/50  transition-all" onClick={() => setShowImport(true)}>
               <LordIcon src={LORDICON.upload} size={16} trigger="hover" colors="primary:#52B788" /> Importar CSV
             </Button>
-            <Button size="sm" className="rounded-lg gap-2 h-10 px-4 bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm font-medium" onClick={() => setAddSheetOpen(true)}>
+            <Button size="sm" className="rounded-lg gap-2 h-10 px-4 bg-primary text-primary-foreground hover:bg-primary/90  font-medium" onClick={() => setAddSheetOpen(true)}>
               <Plus className="w-4 h-4" /> Nova transação
             </Button>
           </div>
@@ -623,7 +624,7 @@ const TransactionsPage = () => {
                 initial={{ scale: 0.98 }}
                 animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 30, delay: 0.05 }}
-                className="flex items-center gap-3 p-4 bg-card border border-border/50 rounded-xl shadow-lg"
+                className="flex items-center gap-3 p-4 bg-card border border-border/50 rounded-xl "
               >
                 <span className="text-sm text-muted-foreground font-medium">Min:</span>
                 <Input 
@@ -660,7 +661,7 @@ const TransactionsPage = () => {
                 initial={{ scale: 0.98 }}
                 animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 30, delay: 0.05 }}
-                className="flex items-center gap-2 p-4 bg-card border border-border/50 rounded-xl shadow-lg flex-wrap"
+                className="flex items-center gap-2 p-4 bg-card border border-border/50 rounded-xl  flex-wrap"
               >
                 <motion.button 
                   whileHover={{ scale: 1.05 }}
@@ -695,7 +696,7 @@ const TransactionsPage = () => {
                     onClick={() => setFilterAccountId(c.id)} 
                     className={`px-4 py-2 rounded-full text-xs font-medium transition-all ${filterAccountId === c.id ? 'bg-primary/15 text-primary border border-primary/30' : 'bg-muted/30 text-muted-foreground border border-border/40 hover:bg-muted/50 hover:text-foreground'}`}
                   >
-                    💳 {c.name}
+                    💡 {c.name}
                   </motion.button>
                 ))}
               </motion.div>
@@ -714,7 +715,7 @@ const TransactionsPage = () => {
                 initial={{ scale: 0.98 }}
                 animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 30, delay: 0.05 }}
-                className="flex items-center gap-2 p-4 bg-card border border-border/50 rounded-xl shadow-lg flex-wrap max-h-36 overflow-y-auto"
+                className="flex items-center gap-2 p-4 bg-card border border-border/50 rounded-xl  flex-wrap max-h-36 overflow-y-auto"
               >
                 <motion.button 
                   whileHover={{ scale: 1.05 }}
@@ -754,7 +755,7 @@ const TransactionsPage = () => {
                 initial={{ scale: 0.98 }}
                 animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 30, delay: 0.05 }}
-                className="flex items-center gap-2 p-4 bg-card border border-border/50 rounded-xl shadow-lg"
+                className="flex items-center gap-2 p-4 bg-card border border-border/50 rounded-xl "
               >
                 <motion.button 
                   whileHover={{ scale: 1.05 }}
@@ -791,7 +792,7 @@ const TransactionsPage = () => {
         </div>
 
         {/* Table */}
-        <div className="bg-card rounded-2xl border border-border/50 overflow-hidden shadow-sm">
+        <div className="bg-card rounded-2xl border border-border/50 overflow-hidden ">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border/50 bg-muted/30">
@@ -822,7 +823,7 @@ const TransactionsPage = () => {
               </tr>
             </thead>
             <tbody>
-              {sorted.map((tx: any, i: number) => {
+              {sorted.map((tx, i: number) => {
                 const isSelected = selectedIds.has(tx.id);
                 const method = getMethodLabel(tx);
                 return (
@@ -851,7 +852,7 @@ const TransactionsPage = () => {
                       />
                     </td>
                     <td className="px-4 py-3 text-muted-foreground text-xs whitespace-nowrap">
-                      {formatDate(tx.date)}
+                      {formatDate(tx.date, 'DD MMM')}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <span className={`font-semibold ${tx.type === 'income' ? 'text-emerald-400' : tx.type === 'expense' ? 'text-rose-400' : 'text-foreground'}`}>
@@ -861,7 +862,7 @@ const TransactionsPage = () => {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-muted/50 flex items-center justify-center flex-shrink-0">
-                          <span className="text-base">{tx.category?.icon || '📦'}</span>
+                          <span className="text-base">{tx.category?.icon || '📝'}</span>
                         </div>
                         <span className="font-medium truncate">{tx.description}</span>
                       </div>
@@ -933,7 +934,7 @@ const TransactionsPage = () => {
                 damping: 28,
                 mass: 0.7 
               }}
-              className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-card border border-border/50 shadow-2xl rounded-2xl p-3 flex items-center gap-2 z-50 backdrop-blur-sm"
+              className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-card border border-border/50  rounded-2xl p-3 flex items-center gap-2 z-50 backdrop-blur-sm"
             >
               <motion.span 
                 initial={{ opacity: 0, x: -10 }}
@@ -1033,7 +1034,7 @@ const TransactionsPage = () => {
     );
   }
 
-  // ──── MOBILE VIEW ──── (preserved from original)
+  // ━━━━ MOBILE VIEW ━━━━ (preserved from original)
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -1135,7 +1136,7 @@ const TransactionsPage = () => {
               <p className={`text-xs font-medium ${dayTotal >= 0 ? 'text-income' : 'text-expense'}`}>{formatCurrency(dayTotal)}</p>
             </div>
             <div className="space-y-2">
-              {items.map((tx: any, i: number) => {
+              {items.map((tx, i: number) => {
                 const source = getAccountOrCardName(tx);
                 const isSelected = selectedIds.has(tx.id);
 
@@ -1144,7 +1145,7 @@ const TransactionsPage = () => {
                     {selectionMode && (
                       <Checkbox checked={isSelected} onCheckedChange={() => toggleSelect(tx.id)} className="shrink-0" />
                     )}
-                    <span className="text-xl w-8 text-center">{tx.category?.icon || '📦'}</span>
+                    <span className="text-xl w-8 text-center">{tx.category?.icon || '📝'}</span>
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-sm truncate">{tx.description}</p>
                       <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
@@ -1222,7 +1223,7 @@ const TransactionsPage = () => {
         {selectionMode && selectedIds.size > 0 && (
           <motion.div
             initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 50 }}
-            className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-card border shadow-xl rounded-2xl p-3 flex items-center gap-2 z-50"
+            className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-card border  rounded-2xl p-3 flex items-center gap-2 z-50"
           >
             <span className="text-xs font-medium text-muted-foreground px-2">{selectedIds.size} selecionado(s)</span>
             <Button size="sm" variant="outline" className="rounded-xl gap-1.5 text-xs" onClick={() => setBulkCategoryDialog(true)}>
@@ -1294,3 +1295,5 @@ const TransactionsPage = () => {
 };
 
 export default TransactionsPage;
+
+

@@ -1,2 +1,1 @@
-// ── Admin Feature ─────────────────────────────────────────────────────────
-// Agrupa: Dashboard Admin, Usuários, Métricas, Auditoria
+export { default } from './AdminDashboardPage';

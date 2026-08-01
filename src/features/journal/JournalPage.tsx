@@ -1,3 +1,4 @@
+import { getErrorMessage } from '@/lib/network-error';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpen, Plus, Trash2, Smile, Meh, Frown, Tag, AlertTriangle, RefreshCw } from 'lucide-react';
@@ -94,7 +95,7 @@ export default function JournalPage() {
         toast({ title: 'Entrada criada!' });
       }
       setShowEditor(false);
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    } catch (e: unknown) { toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' }); }
   };
 
   const filtered = entries

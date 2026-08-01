@@ -84,7 +84,7 @@ export const BottomNav = () => {
                   aria-label="Adicionar transação"
                   className="relative -mt-6"
                 >
-                  <div className="w-14 h-14 rounded-full gradient-primary flex items-center justify-center shadow-lg shadow-primary/30 active:scale-95 transition-transform">
+                  <div className="w-14 h-14 rounded-full gradient-primary flex items-center justify-center   active:scale-95 transition-transform">
                     <Plus className="w-8 h-8 text-primary-foreground" />
                   </div>
                 </button>
@@ -118,13 +118,22 @@ export const BottomNav = () => {
                   <motion.div
                     layoutId="activeTab"
                     className="absolute -top-[16px] left-1/2 -translate-x-1/2 w-8 h-1 rounded-b-full bg-primary"
-                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                    transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                   />
                 )}
-                <Icon className={`w-5 h-5 transition-colors ${isActive ? 'text-primary' : 'text-muted-foreground'}`} />
-                <span className={`text-[10px] font-bold transition-colors ${isActive ? 'text-primary' : 'text-muted-foreground'}`}>
+                <motion.div
+                  animate={isActive ? { scale: 1.15, y: -1 } : { scale: 1, y: 0 }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 28 }}
+                >
+                  <Icon className={`w-5 h-5 transition-colors ${isActive ? 'text-primary' : 'text-muted-foreground'}`} />
+                </motion.div>
+                <motion.span
+                  animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0.6, y: 1 }}
+                  transition={{ duration: 0.2 }}
+                  className={`text-[10px] font-bold transition-colors ${isActive ? 'text-primary' : 'text-muted-foreground'}`}
+                >
                   {tab.label}
-                </span>
+                </motion.span>
               </button>
             );
           })}
@@ -162,3 +171,4 @@ export const BottomNav = () => {
     </>
   );
 };
+

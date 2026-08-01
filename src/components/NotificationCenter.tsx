@@ -193,7 +193,7 @@ export const NotificationCenter = () => {
     <Popover>
       <PopoverTrigger asChild>
         <button
-          className="relative h-9 w-9 rounded-xl border border-border/50 bg-card/60 backdrop-blur-sm text-muted-foreground hover:bg-accent hover:border-border hover:text-accent-foreground transition-all duration-200 inline-flex items-center justify-center"
+          className="relative h-9 w-9 rounded-xl border border-border/50 bg-card/60 backdrop-blur-sm text-muted-foreground hover:bg-accent  hover:text-accent-foreground transition-all duration-200 inline-flex items-center justify-center"
           aria-label="Notificações"
         >
           <LordIcon 
@@ -210,7 +210,7 @@ export const NotificationCenter = () => {
       </PopoverTrigger>
 
       <PopoverContent
-        className="w-80 rounded-2xl shadow-2xl p-2 flex flex-col gap-1.5"
+        className="w-80 rounded-2xl  p-2 flex flex-col gap-1.5"
         align="end"
       >
         {/* ── Header ── */}
@@ -307,3 +307,4 @@ const NotifItem = ({ notif, onDismiss, onNavigate }: { notif: Notification; onDi
     </div>
   );
 };
+

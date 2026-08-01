@@ -60,6 +60,9 @@ export function useBudgets(month?: Date) {
   return {
     budgets: query.data ?? [],
     isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error as Error | null,
+    refetch: query.refetch,
     addBudget,
     updateBudget,
     deleteBudget,

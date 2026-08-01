@@ -39,32 +39,18 @@ export const useAdminUsers = () => {
       const { data: stats, error } = await supabase.rpc('get_user_stats') as { data: UserStatsRpc[] | null; error: any };
       if (error) throw error;
 
+      // Only use legacy user_roles since user_admin_roles does not exist
       const { data: roles } = await supabase
-        .from('user_admin_roles')
-        .select('user_id, role_id, admin_roles(name, id)') as { data: UserRoleWithRole[] | null; error: any };
-
-      const roleMap = new Map((roles || []).map(r => [
-        r.user_id,
-        {
-          name: r.admin_roles?.name,
-          id: r.role_id
-        }
-      ]));
-
-      // Also fallback to legacy user_roles for compatibility if needed,
-      // but favor the new RBAC system
-      const { data: legacyRoles } = await supabase
         .from('user_roles')
         .select('user_id, role');
-      const adminIds = new Set((legacyRoles || []).filter(r => r.role === 'admin').map(r => r.user_id));
+      const adminIds = new Set((roles || []).filter(r => r.role === 'admin').map(r => r.user_id));
 
       return stats!.map(s => {
-        const roleInfo = roleMap.get(s.user_id);
         return {
           ...s,
-          is_admin: adminIds.has(s.user_id) || !!roleInfo,
-          role_name: roleInfo?.name || (adminIds.has(s.user_id) ? 'Admin' : 'Usuário'),
-          role_id: roleInfo?.id,
+          is_admin: adminIds.has(s.user_id),
+          role_name: adminIds.has(s.user_id) ? 'Admin' : 'Usuário',
+          role_id: 'admin-legacy',
         };
       });
     },

@@ -2,8 +2,7 @@ import { ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
 import { WifiOff } from 'lucide-react';
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
-import { AppSidebar } from '../AppSidebar';
+import { IconDock } from '../IconDock';
 import { TopBar } from '../TopBar';
 import { KeyboardShortcutsModal } from '@/components/KeyboardShortcutsModal';
 import { CommandPalette } from '@/components/CommandPalette';
@@ -22,11 +21,9 @@ interface TabletLayoutProps {
 
 /**
  * Layout isolado para TABLET (768px - 1023px)
- * - iPads, tablets Android
- * - Sidebar colapsável
+ * - IconDock fixa à esquerda (64px)
  * - TopBar compacta
- * - Otimizado para touch
- * - Grid adaptativo (2 colunas)
+ * - Touch otimizado
  */
 export const TabletLayout = ({
   children,
@@ -48,16 +45,19 @@ export const TabletLayout = ({
   ) : null;
 
   return (
-    <SidebarProvider defaultOpen={false}>
-      <AppSidebar onSearchOpen={() => setCmdOpen(true)} />
+    <div className="flex h-svh bg-background overflow-hidden">
+      {/* ── Icon Dock ── */}
+      <IconDock />
 
-      <SidebarInset className="!min-h-0 h-svh overflow-hidden flex flex-col">
+      {/* ── Área principal ── */}
+      <div className="flex-1 flex flex-col min-w-0 relative">
         {offlineBanner}
 
         <TopBar
           cmdOpen={cmdOpen}
           onCmdOpenChange={setCmdOpen}
           scrolled={scrolled}
+          onSearchClick={() => setCmdOpen(true)}
         />
 
         <div
@@ -78,10 +78,10 @@ export const TabletLayout = ({
             </motion.div>
           </AnimatePresence>
         </div>
-      </SidebarInset>
+      </div>
 
       <KeyboardShortcutsModal open={showShortcuts} onOpenChange={setShowShortcuts} />
       <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} />
-    </SidebarProvider>
+    </div>
   );
 };

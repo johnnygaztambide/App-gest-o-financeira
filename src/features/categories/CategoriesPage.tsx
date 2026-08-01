@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import * as LucideIcons from 'lucide-react';
 import {
-  Plus, ArrowUpCircle, ArrowDownCircle, Sprout, Package,
+  Plus, Sprout, Package,
   Pencil, TrendingUp, TrendingDown, MoreHorizontal
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -105,17 +105,17 @@ function CategoryCard({
       whileTap={{ scale: 0.98 }}
       onClick={onClick}
       className={cn(
-        'relative w-full flex items-center gap-3 p-4 rounded-2xl text-left',
+        'relative w-full flex items-center gap-3 p-4 rounded-lg text-left',
         'border transition-all duration-200 group',
         isTemplate
-          ? 'bg-card/50 border-dashed border-border/60 hover:border-border/80'
-          : 'bg-card border-border/60 hover:border-border hover:shadow-md'
+          ? 'bg-card border-border   opacity-70 hover:opacity-100'
+          : 'bg-card border-border  '
       )}
     >
       {/* Left color accent */}
       <div
         className="absolute left-0 inset-y-3 w-[3px] rounded-full"
-        style={{ backgroundColor: hex }}
+        style={{ backgroundColor: isTemplate ? hex + '80' : hex }}
       />
 
       {/* Icon */}
@@ -135,20 +135,22 @@ function CategoryCard({
             <>
               {income > 0 && (
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-500 dark:text-emerald-400">
-                  <ArrowUpCircle className="w-3.5 h-3.5 shrink-0" />
+                  <TrendingUp className="w-3.5 h-3.5 shrink-0" />
                   {formatCurrency(income)}
                 </span>
               )}
               {expense > 0 && (
                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-500 dark:text-red-400">
-                  <ArrowDownCircle className="w-3.5 h-3.5 shrink-0" />
+                  <TrendingDown className="w-3.5 h-3.5 shrink-0" />
                   {formatCurrency(expense)}
                 </span>
               )}
             </>
           ) : (
             <span className="text-xs font-medium text-muted-foreground/70">
-              {isTemplate ? 'Sugestão' : 'R$ 0,00'}
+              {isTemplate
+                ? <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground/60 text-[11px] font-semibold border border-dashed border-border">Sugestão</span>
+                : 'R$ 0,00'}
             </span>
           )}
         </div>
@@ -207,12 +209,12 @@ function DesktopPanel({
     <div className="flex flex-col gap-5">
       {/* Totals */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl bg-card border border-border/60 p-5 space-y-1">
+        <div className="rounded-2xl bg-card border border-border p-5 space-y-1">
           <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Total Despesas</p>
           <p className="text-xl font-bold text-red-500 dark:text-red-400 tabular-nums">{formatCurrency(overallTotals.expense)}</p>
           <p className="text-xs text-muted-foreground font-medium">{realCats.length} categoria{realCats.length !== 1 ? 's' : ''}</p>
         </div>
-        <div className="rounded-2xl bg-card border border-border/60 p-5 space-y-1">
+        <div className="rounded-2xl bg-card border border-border p-5 space-y-1">
           <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Total Receitas</p>
           <p className="text-xl font-bold text-emerald-500 dark:text-emerald-400 tabular-nums">{formatCurrency(overallTotals.income)}</p>
           <p className="text-xs text-muted-foreground font-medium">este mês</p>
@@ -220,7 +222,7 @@ function DesktopPanel({
       </div>
 
       {/* Balance bar */}
-      <div className="rounded-2xl bg-card border border-border/60 p-5 space-y-4">
+      <div className="rounded-2xl bg-card border border-border p-5 space-y-4">
         <div className="flex items-center justify-between">
           <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Saldo Líquido</p>
           <span className={cn(
@@ -252,7 +254,7 @@ function DesktopPanel({
 
       {/* Top expense categories */}
       {topExpense.length > 0 && (
-        <div className="rounded-2xl bg-card border border-border/60 p-5 space-y-4">
+        <div className="rounded-2xl bg-card border border-border p-5 space-y-4">
           <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
             Maiores despesas
           </p>
@@ -292,7 +294,7 @@ function DesktopPanel({
 
       {/* Top income categories */}
       {topIncome.length > 0 && (
-        <div className="rounded-2xl bg-card border border-border/60 p-5 space-y-4">
+        <div className="rounded-2xl bg-card border border-border p-5 space-y-4">
           <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
             Maiores receitas
           </p>
@@ -334,7 +336,7 @@ function DesktopPanel({
         whileHover={{ scale: 1.01 }}
         whileTap={{ scale: 0.98 }}
         onClick={onAdd}
-        className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl border-2 border-dashed border-border/60 hover:border-primary hover:bg-primary/5 text-muted-foreground hover:text-primary transition-all text-[15px] font-bold"
+        className="w-full flex items-center justify-center gap-2 py-4 rounded-xl border-2 border-dashed border-primary/60 hover:border-primary hover:bg-primary/5 text-primary/70 hover:text-primary transition-all text-[15px] font-bold"
       >
         <Plus className="w-5 h-5" />
         Adicionar categoria
@@ -424,7 +426,7 @@ const CategoriesPage = () => {
       <div className="p-4 lg:p-8 max-w-[1400px] mx-auto lg:grid lg:grid-cols-[1fr_380px] lg:gap-8">
         <div className="space-y-6">
           <Skeleton className="h-28 w-full rounded-[2rem]" />
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
             {Array.from({ length: 8 }).map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-2xl" />
             ))}
@@ -451,7 +453,7 @@ const CategoriesPage = () => {
           <motion.div
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-[2rem] bg-card border border-border/80 overflow-hidden premium-shadow"
+            className="rounded-[1.1rem] bg-card border border-border overflow-hidden  "
           >
             <div className="grid grid-cols-2">
               {/* Gastos */}
@@ -459,44 +461,43 @@ const CategoriesPage = () => {
                 onClick={() => setActiveTab('expense')}
                 className={cn(
                   'relative flex flex-col items-start px-8 py-6 transition-all duration-300',
-                  activeTab === 'expense' ? 'bg-muted/80' : 'hover:bg-muted/30'
+                  activeTab === 'expense' ? 'bg-muted/60 dark:bg-muted/80' : 'hover:bg-muted/20'
                 )}
               >
                 {activeTab === 'expense' && (
                   <motion.div
                     layoutId="toggle-bg"
-                    className="absolute inset-0 bg-muted/80 rounded-l-[2rem]"
+                    className="absolute inset-0 bg-muted/60 dark:bg-muted/80 rounded-l-[1.1rem] border-r border-border/40"
                     transition={{ type: 'spring', stiffness: 400, damping: 35 }}
                   />
                 )}
-                <span className={cn('relative z-10 text-[15px] font-bold uppercase tracking-wider mb-2 transition-colors',
-                  activeTab === 'expense' ? 'text-foreground' : 'text-muted-foreground/80'
+                <span className={cn('relative z-10 text-[13px] font-bold uppercase tracking-wider mb-2 transition-colors',
+                  activeTab === 'expense' ? 'text-foreground' : 'text-muted-foreground/60'
                 )}>Gastos</span>
                 <span className={cn('relative z-10 text-3xl font-extrabold tabular-nums transition-colors',
-                  activeTab === 'expense' ? 'text-red-500 dark:text-red-400' : 'text-muted-foreground/60'
-                )}>{formatCurrency(overallTotals.expense)}</span>
-              </button>
+                  activeTab === 'expense' ? 'text-red-500 dark:text-red-400' : 'text-muted-foreground/40'
+                )}>{formatCurrency(overallTotals.expense)}</span>              </button>
 
               {/* Ingresos */}
               <button
                 onClick={() => setActiveTab('income')}
                 className={cn(
                   'relative flex flex-col items-start px-8 py-6 transition-all duration-300',
-                  activeTab === 'income' ? 'bg-muted/80' : 'hover:bg-muted/30'
+                  activeTab === 'income' ? 'bg-muted/60 dark:bg-muted/80' : 'hover:bg-muted/20'
                 )}
               >
                 {activeTab === 'income' && (
                   <motion.div
                     layoutId="toggle-bg"
-                    className="absolute inset-0 bg-muted/80 rounded-r-[2rem]"
+                    className="absolute inset-0 bg-muted/60 dark:bg-muted/80 rounded-r-[1.1rem] border-l border-border/40"
                     transition={{ type: 'spring', stiffness: 400, damping: 35 }}
                   />
                 )}
-                <span className={cn('relative z-10 text-[15px] font-bold uppercase tracking-wider mb-2 transition-colors',
-                  activeTab === 'income' ? 'text-foreground' : 'text-muted-foreground/80'
+                <span className={cn('relative z-10 text-[13px] font-bold uppercase tracking-wider mb-2 transition-colors',
+                  activeTab === 'income' ? 'text-foreground' : 'text-muted-foreground/60'
                 )}>Ingresos</span>
                 <span className={cn('relative z-10 text-3xl font-extrabold tabular-nums transition-colors',
-                  activeTab === 'income' ? 'text-emerald-500 dark:text-emerald-400' : 'text-muted-foreground/60'
+                  activeTab === 'income' ? 'text-emerald-500 dark:text-emerald-400' : 'text-muted-foreground/40'
                 )}>{formatCurrency(overallTotals.income)}</span>
               </button>
             </div>
@@ -517,7 +518,7 @@ const CategoriesPage = () => {
               <button
                 onClick={() => seedDefaultCategories.mutate()}
                 disabled={seedDefaultCategories.isPending}
-                className="shrink-0 text-[13px] font-bold px-4 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60 transition-all shadow-sm hover:shadow"
+                className="shrink-0 text-[13px] font-bold px-4 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60 transition-all  "
               >
                 {seedDefaultCategories.isPending ? 'Criando...' : 'Criar Categorias Padrão'}
               </button>
@@ -526,7 +527,7 @@ const CategoriesPage = () => {
 
           {/* ── Category grid ─────────────────────────────────────────── */}
           <AnimatePresence mode="popLayout">
-            <motion.div key={activeTab} layout className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+            <motion.div key={activeTab} layout className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
               {filteredCards.map((cat, i) => {
                 const totals = cat.isReal
                   ? (categoryTotals[cat.id] ?? { income: 0, expense: 0 })
@@ -561,12 +562,12 @@ const CategoriesPage = () => {
             whileHover={{ scale: 1.01 }}
             whileTap={{ scale: 0.97 }}
             onClick={() => setEditSheet({ open: true, category: null })}
-            className="w-full lg:hidden flex items-center gap-3 p-5 rounded-2xl border-2 border-dashed border-border/60 hover:border-primary hover:bg-primary/5 transition-all group mt-2"
+            className="w-full lg:hidden flex items-center gap-3 p-5 rounded-xl border-2 border-dashed border-primary/60 hover:border-primary hover:bg-primary/5 transition-all group mt-2"
           >
-            <div className="w-12 h-12 rounded-xl bg-muted/80 flex items-center justify-center shrink-0 group-hover:bg-primary/10 transition-colors">
-              <Plus className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
+            <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/15 transition-colors">
+              <Plus className="w-6 h-6 text-primary/70 group-hover:text-primary transition-colors" />
             </div>
-            <span className="text-[15px] font-bold text-muted-foreground group-hover:text-primary transition-colors">
+            <span className="text-[15px] font-bold text-primary/70 group-hover:text-primary transition-colors">
               Adicionar categoria
             </span>
           </motion.button>
@@ -603,3 +604,6 @@ const CategoriesPage = () => {
 };
 
 export default CategoriesPage;
+
+
+

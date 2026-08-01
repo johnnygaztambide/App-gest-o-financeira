@@ -58,7 +58,7 @@ export const GuidedTour = ({ isActive, step, currentStep, totalSteps, onNext, on
         />
       )}
       {/* Tooltip */}
-      <div ref={tooltipRef} style={tooltipStyle} className="w-72 bg-card border border-border rounded-xl shadow-lg p-4">
+      <div ref={tooltipRef} style={tooltipStyle} className="w-72 bg-card border border-border rounded-xl  p-4">
         <div className="flex items-start justify-between mb-2">
           <h4 className="font-semibold text-sm">{step.title}</h4>
           <button onClick={onSkip} aria-label="Fechar tour" className="text-muted-foreground hover:text-foreground">
@@ -84,3 +84,4 @@ export const GuidedTour = ({ isActive, step, currentStep, totalSteps, onNext, on
     document.body
   );
 };
+

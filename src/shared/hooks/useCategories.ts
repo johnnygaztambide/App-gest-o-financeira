@@ -86,6 +86,9 @@ export function useCategories() {
   return {
     categories: query.data ?? [],
     isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error as Error | null,
+    refetch: query.refetch,
     addCategory,
     updateCategory,
     deleteCategory,

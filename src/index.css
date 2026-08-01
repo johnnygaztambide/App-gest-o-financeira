@@ -7,13 +7,13 @@
 @layer base {
   :root {
     /* ─── Light mode — DNA Visual "James Dashboard" ─── */
-    /* Background: lavanda cinza suave, exatamente como a referência */
-    --background: 232 22% 93%;
-    --foreground: 230 30% 12%;
+    /* Background: Cinza-frio premium para dar contraste estrutural aos cards sem sombra */
+    --background: 220 16% 94%;
+    --foreground: 224 71% 10%;
 
     /* Cards: branco puro — flutuam sobre o bg */
     --card: 0 0% 100%;
-    --card-foreground: 230 30% 12%;
+    --card-foreground: 224 71% 10%;
 
     --popover: 0 0% 100%;
     --popover-foreground: 230 30% 12%;
@@ -47,13 +47,16 @@
     --expense: 0 72% 51%;
     --transfer: 220 70% 55%;
 
-    /* Border: ultra sutil no light — os cards vivem de sombra */
-    --border: 232 16% 87%;
-    --input: 232 16% 87%;
+    /* Border: Nítida e estrutural no light, compensando a ausência de sombras */
+    --border: 220 15% 78%;
+    --input: 220 15% 78%;
     --ring: 152 55% 38%;
 
     /* Radius DNA — 12px base para o novo design */
     --radius: 0.75rem;
+
+    /* Pill chart track — contraste visível contra o card branco */
+    --pill-track: 220 14% 76%;
 
     /* Sidebar: dark mesmo no light mode — contraste intencional */
     --sidebar-background: 240 20% 10%;
@@ -67,33 +70,33 @@
   }
 
   .dark {
-    /* ─── DNA Visual Dark — Tyrion Style (Green Neon) ─── */
+    /* ─── DNA Visual Dark — NoteFlow Navy-Charcoal ─── */
 
-    /* Background: #1C1C1E — muito escuro, neutro frio */
-    --background: 240 6% 11%;
+    /* Background: #1A1D2B — navy profundo (NoteFlow DNA) */
+    --background: 224 22% 13%;
 
-    /* Foreground: #F0F0F2 — branco quase puro */
-    --foreground: 240 10% 95%;
+    /* Foreground: #F0F1F5 — branco suave com toque azulado */
+    --foreground: 228 20% 95%;
 
-    /* Card: #27272A — ligeiramente mais claro que o bg */
-    --card: 240 5% 16%;
-    --card-foreground: 240 10% 95%;
+    /* Card: #21253A — elevado acima do bg, tom navy */
+    --card: 224 20% 17%;
+    --card-foreground: 228 20% 95%;
 
-    /* Popover: mesmo tom do card */
-    --popover: 240 5% 15%;
-    --popover-foreground: 240 10% 95%;
+    /* Popover: tom do card mas mais profundo */
+    --popover: 224 22% 15%;
+    --popover-foreground: 228 20% 95%;
 
-    /* Primary: verde sálvia — identidade da marca Tyrion */
+    /* Primary: verde sálvia — identidade da marca */
     --primary: 152 38% 52%;
     --primary-foreground: 0 0% 100%;
 
-    /* Secondary: #323235 — hover base */
-    --secondary: 240 4% 20%;
-    --secondary-foreground: 240 10% 90%;
+    /* Secondary: #2A2E42 — hover base navy */
+    --secondary: 224 18% 21%;
+    --secondary-foreground: 228 15% 90%;
 
-    /* Muted: #2D2D2F — areas de fundo suave */
-    --muted: 240 5% 18%;
-    --muted-foreground: 240 5% 60%;
+    /* Muted: #282D40 — areas internas sutis */
+    --muted: 224 16% 20%;
+    --muted-foreground: 224 10% 58%;
 
     /* Accent: tom verde para destaques sutis */
     --accent: 152 15% 17%;
@@ -114,22 +117,22 @@
     --expense: 0 65% 58%;
     --transfer: 220 65% 62%;
 
-    /* Border: #3A3A3C — sutil mas definida */
-    --border: 240 4% 23%;
-    --input: 240 5% 18%;
+    /* Border: #333852 — sutil navy com definição */
+    --border: 224 14% 24%;
+    --input: 224 16% 20%;
     --ring: 152 38% 52%;
 
-    /* ─── Sidebar DNA ─── */
-    /* Sidebar: #141416 — mais escuro que o bg para contraste */
-    --sidebar-background: 0 0% 5%;
-    --sidebar-foreground: 240 8% 68%;
+    /* Pill chart track — cinza-azulado visível no card navy */
+    --pill-track: 224 16% 32%;
+
+    /* ─── Sidebar / Dock DNA ─── */
+    --sidebar-background: 224 25% 10%;
+    --sidebar-foreground: 224 12% 65%;
     --sidebar-primary: 152 38% 52%;
     --sidebar-primary-foreground: 0 0% 100%;
-    /* Sidebar hover: #232325 */
-    --sidebar-accent: 240 5% 14%;
-    --sidebar-accent-foreground: 240 10% 92%;
-    /* Sidebar border: cinza suave */
-    --sidebar-border: 240 4% 55%;
+    --sidebar-accent: 224 18% 16%;
+    --sidebar-accent-foreground: 228 15% 92%;
+    --sidebar-border: 224 14% 24%;
     --sidebar-ring: 152 38% 52%;
   }
 }
@@ -137,6 +140,14 @@
 @layer base {
   * {
     @apply border-border;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+  }
+
+  /* Exceção: permitir seleção e edição dentro de formulários */
+  input, textarea {
+    user-select: text !important;
+    -webkit-user-select: text !important;
   }
 
   body {
@@ -167,6 +178,39 @@
     background: hsl(var(--muted-foreground) / 0.5);
   }
 
+  /* ─── Sidebar compacto APENAS em notebooks (1024px-1439px) ─── */
+  @media (min-width: 1024px) and (max-width: 1439px) {
+    /* Header mais compacto */
+    [data-sidebar="sidebar"] [data-sidebar="header"] {
+      padding-top: 0.5rem !important;
+      padding-bottom: 0.25rem !important;
+    }
+
+    /* Content sem scroll e mais compacto */
+    [data-sidebar="sidebar"] [data-sidebar="content"] {
+      padding-top: 0.25rem !important;
+      padding-bottom: 0.25rem !important;
+      overflow: hidden !important;
+    }
+
+    /* Grupos mais compactos */
+    [data-sidebar="sidebar"] [data-sidebar="group"] {
+      padding: 0 !important;
+      padding-bottom: 0.25rem !important;
+    }
+
+    /* Botões de navegação mais compactos */
+    [data-sidebar="sidebar"] [data-sidebar="menu"] button {
+      padding-top: 0.375rem !important;
+      padding-bottom: 0.375rem !important;
+    }
+
+    /* Footer mais compacto */
+    [data-sidebar="sidebar"] [data-sidebar="footer"] {
+      padding: 0.375rem !important;
+    }
+  }
+
   /* ─── Selection DNA ─── */
   ::selection {
     background: hsl(152 38% 52% / 0.22);
@@ -177,7 +221,7 @@
 @layer utilities {
   /* ─── Card DNA — borda sólida, sombra discreta ─── */
   .glass-card {
-    @apply bg-card border border-border/70 shadow-sm rounded-xl;
+    @apply bg-card border border-border/70 rounded-xl;
   }
 
   /* Glass morphism para modais e tooltips */
@@ -185,9 +229,8 @@
     background: hsl(var(--card) / 0.85);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid hsl(var(--border));
+    border: 1px solid hsl(var(--border) / 0.5);
     border-radius: var(--radius);
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.24);
   }
 
   /* ─── Gradient primário — verde sálvia para botões de ação ─── */
@@ -206,10 +249,10 @@
   }
 
   .dark .gradient-mesh {
-    background-color: hsla(240, 6%, 11%, 1);
+    background-color: hsla(224, 22%, 13%, 1);
     background-image:
       radial-gradient(at 0% 0%, hsla(152, 30%, 40%, 0.06) 0px, transparent 50%),
-      radial-gradient(at 100% 100%, hsla(220, 20%, 40%, 0.04) 0px, transparent 50%);
+      radial-gradient(at 100% 0%, hsla(220, 40%, 50%, 0.04) 0px, transparent 50%);
   }
 
   @keyframes gradient-shift {
@@ -234,28 +277,24 @@
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5.5rem);
   }
 
-  /* ─── Shadow DNA — sombra discreta e profissional ─── */
+  /* ─── Shadow DNA — substituído por border no novo padrão ─── */
   .premium-shadow {
-    box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.12),
-                0 1px 3px -1px rgba(0, 0, 0, 0.08);
+    border: 1px solid hsl(var(--border) / 0.5);
   }
 
   .dark .premium-shadow {
-    box-shadow: 0 4px 24px -4px rgba(0, 0, 0, 0.45),
-                0 1px 4px -1px rgba(0, 0, 0, 0.3);
+    border: 1px solid hsl(var(--border) / 0.5);
   }
 
   /* ─── Elevated card — para modais e painéis flutuantes ─── */
   .elevated-card {
     background: hsl(var(--card));
-    border: 1px solid hsl(var(--border));
+    border: 1px solid hsl(var(--border) / 0.5);
     border-radius: var(--radius);
-    box-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.2);
   }
 
   .dark .elevated-card {
-    box-shadow: 0 8px 40px -8px rgba(0, 0, 0, 0.6),
-                0 0 0 1px hsl(var(--border));
+    border: 1px solid hsl(var(--border) / 0.5);
   }
 
   /* ─── Hover ring para elementos interativos ─── */
@@ -310,6 +349,112 @@
     background: hsl(var(--primary) / 0.12);
     color: hsl(var(--primary));
     border-left: 2px solid hsl(var(--primary));
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+     NOTEFLOW DNA — Pill-style utilities
+     ═══════════════════════════════════════════════════════════════════════════ */
+
+  /* ─── Pill Status — dot colorido + texto + contador ─── */
+  .pill-status {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium;
+    background: hsl(var(--muted));
+    color: hsl(var(--foreground));
+  }
+  .pill-status-dot {
+    @apply w-2 h-2 rounded-full shrink-0;
+  }
+
+  /* ─── Pill Tab Group — container horizontal de tabs ─── */
+  .pill-tab-group {
+    @apply inline-flex items-center gap-0.5 rounded-full p-1;
+    background: hsl(var(--muted) / 0.5);
+  }
+  .pill-tab {
+    @apply relative px-4 py-1.5 rounded-full text-sm font-medium cursor-pointer;
+    @apply transition-all duration-200;
+    color: hsl(var(--muted-foreground));
+  }
+  .pill-tab:hover {
+    color: hsl(var(--foreground));
+  }
+  .pill-tab-active {
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    border: 1px solid hsl(var(--border) / 0.6);
+  }
+
+  /* ─── Pill Priority — badges P Low / P Medium / P High ─── */
+  .pill-priority {
+    @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold;
+  }
+
+  /* ─── Pill Action — botão CTA arredondado ─── */
+  .pill-action {
+    @apply inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold;
+    @apply transition-all duration-200;
+    @apply active:scale-95;
+  }
+
+  /* ─── NoteFlow Card — sem sombras, linha fina ─── */
+  .noteflow-card {
+    @apply bg-card rounded-2xl border border-border/60;
+    box-shadow: none !important;
+    transition: border-color 0.3s ease;
+  }
+  .noteflow-card:hover {
+    @apply border-border;
+    box-shadow: none !important;
+  }
+  .dark .noteflow-card {
+    @apply border-border/60;
+    box-shadow: none !important;
+  }
+  .dark .noteflow-card:hover {
+    @apply border-border;
+    box-shadow: none !important;
+  }
+
+  /* ─── NoteFlow Banner — faixa anúncio gradiente ─── */
+  .noteflow-banner {
+    @apply rounded-2xl px-5 py-3.5 flex items-center gap-3;
+    background: linear-gradient(135deg, hsl(224 20% 18%) 0%, hsl(224 25% 22%) 100%);
+    border: 1px solid hsl(var(--border) / 0.4);
+  }
+  .dark .noteflow-banner {
+    background: linear-gradient(135deg, hsl(224 22% 16%) 0%, hsl(224 28% 20%) 100%);
+  }
+
+  /* ─── Icon Dock — pílula vertical flutuante centralizada ─── */
+  .icon-dock {
+    @apply flex flex-col items-center py-4 px-2 gap-1.5;
+    width: 56px;
+    margin: auto 0 auto 16px;
+    background: hsl(var(--card) / 0.88);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid hsl(var(--border));
+    border-radius: 12px;
+    box-shadow: none !important;
+  }
+  .dark .icon-dock {
+    background: hsl(var(--card) / 0.75);
+    border: 1px solid hsl(var(--border));
+    box-shadow: none !important;
+  }
+
+  .icon-dock-item {
+    @apply w-10 h-10 rounded-md flex items-center justify-center cursor-pointer;
+    @apply transition-all duration-200;
+    color: hsl(var(--muted-foreground));
+  }
+  .icon-dock-item:hover {
+    background: hsl(var(--muted) / 0.7);
+    color: hsl(var(--foreground));
+    transform: scale(1.05);
+  }
+  .icon-dock-item-active {
+    color: hsl(var(--primary));
   }
 }
 
@@ -387,3 +532,6 @@ img {
 lord-icon {
   display: inline-block;
 }
+
+
+

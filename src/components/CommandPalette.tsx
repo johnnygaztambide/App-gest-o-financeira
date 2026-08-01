@@ -1,22 +1,17 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import {
-  Search, ArrowRight, History, Sparkles, Command as CommandIcon,
+  Search, History, Sparkles, Command as CommandIcon,
   Wallet, Target, PieChart, Activity, CreditCard, PiggyBank,
-  Calculator, Zap, Settings, HelpCircle, LayoutDashboard,
-  Users, ScrollText, Calendar, PartyPopper, Trophy, Globe,
-  ArrowUpRight, LifeBuoy, Hash, MessageSquare, LogOut
+  Calculator, Zap, Settings, LayoutDashboard,
+  ArrowUpRight, LifeBuoy, LogOut, Download, Repeat,
+  CalendarDays, ShieldCheck, ChevronRight, X
 } from 'lucide-react';
-import {
-  CommandDialog, CommandEmpty, CommandGroup,
-  CommandInput, CommandItem, CommandList, CommandSeparator
-} from '@/components/ui/command';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useTransactions } from '@/features/transactions/hooks/useTransactions';
 import { useCategories } from '@/shared/hooks/useCategories';
 import { useAccounts } from '@/features/accounts/hooks/useAccounts';
-import { useCards } from '@/features/cards/hooks/useCards';
-import { useGoals } from '@/features/goals/hooks/useGoals';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/format';
@@ -31,16 +26,33 @@ interface RecentItem {
   title: string;
   type: 'page' | 'transaction' | 'account';
   url: string;
-  icon: any;
+  iconName: string;
   timestamp: number;
 }
 
 const TABS = [
-  { id: 'all', label: 'Tudo', icon: Globe },
-  { id: 'transactions', label: 'Transações', icon: Activity },
-  { id: 'accounts', label: 'Contas', icon: Wallet },
-  { id: 'tools', label: 'Ferramentas', icon: Zap },
-  { id: 'commands', label: 'Comandos', icon: CommandIcon },
+  { id: 'all',          label: 'Tudo' },
+  { id: 'transactions', label: 'Transações' },
+  { id: 'accounts',     label: 'Contas' },
+  { id: 'tools',        label: 'Ferramentas' },
+  { id: 'commands',     label: 'Comandos' },
+];
+
+const TOOLS = [
+  { title: 'Painel',        url: '/',             icon: LayoutDashboard, shortcut: 'g h' },
+  { title: 'Calculadora',   url: '/calculator',   icon: Calculator,      shortcut: 'g c' },
+  { title: 'Simulador',     url: '/simulator',    icon: Activity,        shortcut: 'g s' },
+  { title: 'Metas',         url: '/goals',        icon: Target,          shortcut: 'g m' },
+  { title: 'Reservas',      url: '/reserves',     icon: PiggyBank,       shortcut: 'g r' },
+  { title: 'Calendário',    url: '/calendar',     icon: CalendarDays,    shortcut: 'g k' },
+  { title: 'Configurações', url: '/settings',     icon: Settings,        shortcut: '⌘,' },
+];
+
+const COMMANDS = [
+  { title: 'Configurações do Sistema', icon: Settings,    shortcut: '⌘,',  action: 'settings' },
+  { title: 'Painel Admin',             icon: ShieldCheck, shortcut: 'g a', action: 'admin' },
+  { title: 'Central de Ajuda',         icon: LifeBuoy,    shortcut: '?',   action: 'help' },
+  { title: 'Encerrar Sessão',          icon: LogOut,      shortcut: '',    action: 'logout', danger: true },
 ];
 
 export const CommandPalette = ({ open, onOpenChange }: Props) => {
@@ -49,263 +61,338 @@ export const CommandPalette = ({ open, onOpenChange }: Props) => {
   const { allTransactions } = useTransactions();
   const { categories } = useCategories();
   const { accounts } = useAccounts();
-  const { cards } = useCards();
-  const { goals } = useGoals();
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState('all');
+  const [activeIndex, setActiveIndex] = useState(0);
   const [recentItems, setRecentItems] = useState<RecentItem[]>([]);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  // Load recent items
   useEffect(() => {
-    const saved = localStorage.getItem('search_recent_items');
-    if (saved) {
-      try {
-        setRecentItems(JSON.parse(saved));
-      } catch (e) {
-        console.error("Error parsing recent items", e);
-      }
-    }
+    const saved = localStorage.getItem('cmd_recent');
+    if (saved) { try { setRecentItems(JSON.parse(saved)); } catch {} }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) { setSearch(''); setActiveTab('all'); setActiveIndex(0); }
+    else { setTimeout(() => inputRef.current?.focus(), 50); }
   }, [open]);
 
   const saveRecent = (item: Omit<RecentItem, 'timestamp'>) => {
-    const newItem = { ...item, timestamp: Date.now() };
-    const updated = [newItem, ...recentItems.filter(i => i.id !== item.id)].slice(0, 5);
-    setRecentItems(updated);
-    localStorage.setItem('search_recent_items', JSON.stringify(updated));
+    const next = [{ ...item, timestamp: Date.now() }, ...recentItems.filter(i => i.id !== item.id)].slice(0, 6);
+    setRecentItems(next);
+    localStorage.setItem('cmd_recent', JSON.stringify(next));
   };
 
-  useEffect(() => {
-    if (!open) {
-      setSearch('');
-      setActiveTab('all');
-    }
-  }, [open]);
-
-  // Filtering Logic
   const filteredTxs = useMemo(() => {
     if (search.length < 2) return [];
     return allTransactions
       .filter((t: any) => t.description.toLowerCase().includes(search.toLowerCase()))
-      .slice(0, 8);
+      .slice(0, 6);
   }, [search, allTransactions]);
-
-  const filteredCats = useMemo(() => {
-    if (search.length < 1) return [];
-    return categories.filter(c => c.name.toLowerCase().includes(search.toLowerCase())).slice(0, 5);
-  }, [search, categories]);
 
   const filteredAccs = useMemo(() => {
     if (search.length < 1) return [];
-    return accounts.filter(a => a.name.toLowerCase().includes(search.toLowerCase())).slice(0, 5);
+    return accounts.filter(a => a.name.toLowerCase().includes(search.toLowerCase())).slice(0, 4);
   }, [search, accounts]);
 
-  const tools = useMemo(() => [
-    { title: 'Calculadora', url: '/calculator', icon: Calculator, category: 'util' },
-    { title: 'Simulador', url: '/simulator', icon: Activity, category: 'util' },
-    { title: 'Metas', url: '/goals', icon: Target, category: 'plan' },
-    { title: 'Reservas', url: '/reserves', icon: PiggyBank, category: 'plan' },
-    { title: 'Calendário', url: '/calendar', icon: Calendar, category: 'analysis' },
-    { title: 'Eventos', url: '/events', icon: PartyPopper, category: 'plan' },
-    { title: 'Dívidas', url: '/debts', icon: Activity, category: 'analysis' },
-    { title: 'Hábitos', url: '/habits', icon: Trophy, category: 'plan' },
-  ], []);
-
   const filteredTools = useMemo(() => {
-    if (search.length < 1) return tools.slice(0, 4);
-    return tools.filter(t => t.title.toLowerCase().includes(search.toLowerCase()));
-  }, [search, tools]);
+    if (search.length < 1) return TOOLS.slice(0, 5);
+    return TOOLS.filter(t => t.title.toLowerCase().includes(search.toLowerCase()));
+  }, [search]);
 
-  const handleSelect = (url: string, title: string, type: RecentItem['type'], icon: any) => {
-    saveRecent({ id: url, title, type, url, icon: icon.name || 'Box' });
+  const go = (url: string, title: string, type: RecentItem['type']) => {
+    saveRecent({ id: url, title, type, url, iconName: 'Box' });
     navigate(url);
     onOpenChange(false);
   };
 
+  // Keyboard navigation
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setActiveIndex(i => i + 1); }
+      if (e.key === 'ArrowUp')   { e.preventDefault(); setActiveIndex(i => Math.max(0, i - 1)); }
+      if (e.key === 'Escape')    { onOpenChange(false); }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [open]);
+
+  const showRecent  = !search && recentItems.length > 0 && (activeTab === 'all');
+  const showTools   = activeTab === 'all' || activeTab === 'tools';
+  const showTxs     = (activeTab === 'all' || activeTab === 'transactions') && filteredTxs.length > 0;
+  const showAccs    = (activeTab === 'all' || activeTab === 'accounts') && filteredAccs.length > 0;
+  const showCmds    = activeTab === 'all' || activeTab === 'commands';
+
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange}>
-      <div className="flex flex-col h-full bg-background/80 backdrop-blur-xl border-none">
-        {/* Premium Header / Ask AI Section */}
-        <div className="p-4 border-b border-border/40 bg-muted/30">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 rounded-xl bg-primary/10 text-primary">
-              <Sparkles className="w-5 h-5 animate-pulse" />
-            </div>
-            <div className="flex-1">
-              <h3 className="text-sm font-semibold text-foreground">Ask AI</h3>
-              <p className="text-[11px] text-muted-foreground">Busque transações ou execute comandos em linguagem natural.</p>
-            </div>
-            <div className="px-2 py-1 rounded-md bg-background border text-[10px] font-medium text-muted-foreground uppercase tracking-widest">
-              Beta
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-            {TABS.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  "flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0",
-                  activeTab === tab.id
-                    ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20"
-                    : "text-muted-foreground hover:bg-muted"
-                )}
-              >
-                <tab.icon className="w-3.5 h-3.5" />
-                {tab.label}
-              </button>
-            ))}
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className="p-0 gap-0 max-w-[680px] w-[95vw] rounded-2xl overflow-hidden border border-border  bg-[hsl(var(--background))]"
+        style={{ top: '12%', transform: 'translateX(-50%)', position: 'fixed', left: '50%', marginTop: 0 }}
+      >
+        {/* ── Search Input ─────────────────────────────────────────────── */}
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-border/40">
+          <Search className="w-5 h-5 text-muted-foreground shrink-0" />
+          <input
+            ref={inputRef}
+            value={search}
+            onChange={e => { setSearch(e.target.value); setActiveIndex(0); }}
+            placeholder="Busca, executa um comando ou faz uma pergunta..."
+            className="flex-1 bg-transparent text-[15px] text-foreground placeholder:text-muted-foreground/60 outline-none border border-border"
+          />
+          {search && (
+            <button onClick={() => setSearch('')} className="text-muted-foreground hover:text-foreground transition-colors">
+              <X className="w-4 h-4" />
+            </button>
+          )}
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-bold shrink-0">
+            <Sparkles className="w-3.5 h-3.5" />
+            Ask AI
           </div>
         </div>
 
-        <CommandInput
-          placeholder="Busque por qualquer coisa... (transações, ferramentas, comandos)"
-          className="h-14 border-none focus:ring-0 text-base"
-          value={search}
-          onValueChange={setSearch}
-        />
+        {/* ── Tabs ─────────────────────────────────────────────────────── */}
+        <div className="flex items-center gap-0 px-4 border-b border-border/40 overflow-x-auto no-scrollbar">
+          {TABS.map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => { setActiveTab(tab.id); setActiveIndex(0); }}
+              className={cn(
+                'relative px-4 py-3 text-sm font-semibold transition-colors shrink-0',
+                activeTab === tab.id
+                  ? 'text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {tab.label}
+              {activeTab === tab.id && (
+                <motion.div
+                  layoutId="tab-underline"
+                  className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary rounded-t-full"
+                  transition={{ type: 'spring', stiffness: 500, damping: 35 }}
+                />
+              )}
+            </button>
+          ))}
+        </div>
 
-        <CommandList className="max-h-[450px] p-2 no-scrollbar">
-          <CommandEmpty className="py-12 flex flex-col items-center gap-3 text-muted-foreground">
-            <Search className="w-8 h-8 opacity-20" />
-            <p className="text-sm">Nenhum resultado encontrado para "{search}"</p>
-          </CommandEmpty>
+        {/* ── Results ──────────────────────────────────────────────────── */}
+        <div className="overflow-y-auto max-h-[420px] py-2">
 
-          {/* Recent Items Section */}
-          {!search && recentItems.length > 0 && activeTab === 'all' && (
-            <CommandGroup heading="Acessado Recentemente">
-              {recentItems.map((item) => (
-                <CommandItem
+          {/* Recent */}
+          {showRecent && (
+            <Section label="Acessado Recentemente">
+              {recentItems.map((item, i) => (
+                <ResultRow
                   key={item.id}
-                  onSelect={() => navigate(item.url)}
-                  className="flex items-center gap-3 py-3 rounded-xl cursor-pointer"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center text-muted-foreground">
-                    <History className="w-4 h-4" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium">{item.title}</p>
-                    <p className="text-[10px] text-muted-foreground capitalize">{item.type}</p>
-                  </div>
-                  <ArrowUpRight className="w-3 h-3 text-muted-foreground/50" />
-                </CommandItem>
+                  icon={<History className="w-4 h-4" />}
+                  title={item.title}
+                  subtitle={item.type}
+                  active={activeIndex === i}
+                  onClick={() => go(item.url, item.title, item.type)}
+                />
               ))}
-              <CommandSeparator className="my-2" />
-            </CommandGroup>
+            </Section>
           )}
 
-          {/* Result Sections */}
-          {(activeTab === 'all' || activeTab === 'tools') && (
-            <CommandGroup heading="Ferramentas e Páginas">
-              {filteredTools.map(t => (
-                <CommandItem
-                  key={t.url}
-                  onSelect={() => handleSelect(t.url, t.title, 'page', t.icon)}
-                  className="flex items-center gap-3 py-3 rounded-xl cursor-pointer"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                    <t.icon className="w-4 h-4" />
-                  </div>
-                  <span className="text-sm font-medium">{t.title}</span>
-                  <span className="ml-auto text-[10px] opacity-40 uppercase font-bold tracking-tighter">Abrir</span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
+          {/* Tools */}
+          {showTools && filteredTools.length > 0 && (
+            <Section label="Ferramentas e Páginas">
+              {filteredTools.map((t, i) => {
+                const offset = showRecent ? recentItems.length : 0;
+                return (
+                  <ResultRow
+                    key={t.url}
+                    icon={<t.icon className="w-4 h-4" />}
+                    title={t.title}
+                    shortcut={t.shortcut}
+                    active={activeIndex === offset + i}
+                    onClick={() => go(t.url, t.title, 'page')}
+                  />
+                );
+              })}
+            </Section>
           )}
 
-          {(activeTab === 'all' || activeTab === 'transactions') && filteredTxs.length > 0 && (
-            <CommandGroup heading="Transações Recentes">
-              {filteredTxs.map((tx: any) => (
-                <CommandItem
-                  key={tx.id}
-                  onSelect={() => handleSelect('/transactions', tx.description, 'transaction', Activity)}
-                  className="flex items-center justify-between py-3 rounded-xl cursor-pointer"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center text-lg">
-                      {tx.category?.icon || '📦'}
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-sm font-medium">{tx.description}</span>
-                      <span className="text-[10px] text-muted-foreground">
-                        {new Date(tx.date).toLocaleDateString('pt-BR')} • {tx.category?.name}
+          {/* Transactions */}
+          {showTxs && (
+            <Section label="Transações">
+              {filteredTxs.map((tx: any, i) => {
+                const offset = (showRecent ? recentItems.length : 0) + (showTools ? filteredTools.length : 0);
+                return (
+                  <ResultRow
+                    key={tx.id}
+                    icon={<span className="text-base leading-none">{tx.category?.icon || '📦'}</span>}
+                    title={tx.description}
+                    subtitle={`${new Date(tx.date).toLocaleDateString('pt-BR')} · ${tx.category?.name || 'Sem categoria'}`}
+                    badge={
+                      <span className={cn('text-xs font-bold tabular-nums', tx.type === 'income' ? 'text-emerald-500' : 'text-red-500')}>
+                        {tx.type === 'income' ? '+' : '-'}{formatCurrency(Number(tx.amount))}
                       </span>
-                    </div>
-                  </div>
-                  <span className={cn("text-xs font-bold font-mono", tx.type === 'income' ? 'text-income' : 'text-expense')}>
-                    {tx.type === 'income' ? '+' : '-'}{formatCurrency(Number(tx.amount))}
-                  </span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
+                    }
+                    active={activeIndex === offset + i}
+                    onClick={() => go('/transactions', tx.description, 'transaction')}
+                  />
+                );
+              })}
+            </Section>
           )}
 
-          {(activeTab === 'all' || activeTab === 'accounts') && filteredAccs.length > 0 && (
-            <CommandGroup heading="Contas">
-              {filteredAccs.map(a => (
-                <CommandItem
-                  key={a.id}
-                  onSelect={() => handleSelect('/accounts', a.name, 'account', Wallet)}
-                  className="flex items-center gap-3 py-3 rounded-xl cursor-pointer"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center text-lg">
-                    {a.icon}
-                  </div>
-                  <div className="flex flex-col flex-1">
-                    <span className="text-sm font-medium">{a.name}</span>
-                    <span className="text-[10px] text-muted-foreground">Saldo disponível</span>
-                  </div>
-                  <span className="text-xs font-bold font-mono">
-                    {formatCurrency(Number(a.balance))}
-                  </span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
+          {/* Accounts */}
+          {showAccs && (
+            <Section label="Contas">
+              {filteredAccs.map((a, i) => {
+                const offset = (showRecent ? recentItems.length : 0) + (showTools ? filteredTools.length : 0) + (showTxs ? filteredTxs.length : 0);
+                return (
+                  <ResultRow
+                    key={a.id}
+                    icon={<Wallet className="w-4 h-4" />}
+                    title={a.name}
+                    badge={<span className="text-xs font-bold tabular-nums">{formatCurrency(Number(a.balance))}</span>}
+                    active={activeIndex === offset + i}
+                    onClick={() => go('/accounts', a.name, 'account')}
+                  />
+                );
+              })}
+            </Section>
           )}
 
-          {(activeTab === 'all' || activeTab === 'commands') && (
-            <CommandGroup heading="Comandos Rápidos">
-              <CommandItem className="flex items-center gap-3 py-3 rounded-xl" onSelect={() => handleSelect('/settings', 'Configurações', 'page', Settings)}>
-                <Settings className="w-4 h-4 text-muted-foreground" />
-                <span className="text-sm">Configurações do Sistema</span>
-                <CommandShortcut>⌘S</CommandShortcut>
-              </CommandItem>
-              <CommandItem className="flex items-center gap-3 py-3 rounded-xl">
-                <LifeBuoy className="w-4 h-4 text-muted-foreground" />
-                <span className="text-sm">Central de Ajuda</span>
-              </CommandItem>
-              <CommandItem className="flex items-center gap-3 py-3 rounded-xl" onSelect={signOut}>
-                <LogOut className="w-4 h-4 text-red-500/70" />
-                <span className="text-sm text-red-500/70">Encerrar Sessão</span>
-              </CommandItem>
-            </CommandGroup>
+          {/* Commands */}
+          {showCmds && (
+            <Section label="Comandos">
+              {COMMANDS.map((cmd, i) => {
+                const offset = (showRecent ? recentItems.length : 0) + (showTools ? filteredTools.length : 0) + (showTxs ? filteredTxs.length : 0) + (showAccs ? filteredAccs.length : 0);
+                return (
+                  <ResultRow
+                    key={cmd.action}
+                    icon={<cmd.icon className={cn('w-4 h-4', cmd.danger ? 'text-red-500' : '')} />}
+                    title={cmd.title}
+                    shortcut={cmd.shortcut}
+                    danger={cmd.danger}
+                    active={activeIndex === offset + i}
+                    onClick={() => {
+                      if (cmd.action === 'settings') go('/settings', cmd.title, 'page');
+                      else if (cmd.action === 'admin') go('/admin', cmd.title, 'page');
+                      else if (cmd.action === 'logout') { signOut(); onOpenChange(false); }
+                      else onOpenChange(false);
+                    }}
+                  />
+                );
+              })}
+            </Section>
           )}
-        </CommandList>
 
-        {/* Premium Footer */}
-        <div className="p-3 border-t border-border/40 flex items-center justify-between text-[10px] text-muted-foreground font-medium uppercase tracking-wider bg-muted/20">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-1.5">
-              <span className="px-1.5 py-0.5 rounded bg-background border border-border/50 text-foreground">↑↓</span>
-              Navegar
+          {/* Empty */}
+          {search.length >= 2 && filteredTxs.length === 0 && filteredAccs.length === 0 && filteredTools.length === 0 && (
+            <div className="flex flex-col items-center gap-3 py-14 text-muted-foreground">
+              <Search className="w-8 h-8 opacity-20" />
+              <p className="text-sm">Nenhum resultado para "{search}"</p>
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="px-1.5 py-0.5 rounded bg-background border border-border/50 text-foreground">ENTER</span>
-              Selecionar
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="px-1.5 py-0.5 rounded bg-background border border-border/50 text-foreground">ESC</span>
-            Fechar
-          </div>
+          )}
         </div>
-      </div>
-    </CommandDialog>
+
+        {/* ── Footer ───────────────────────────────────────────────────── */}
+        <div className="flex items-center justify-between px-5 py-2.5 border-t border-border/40 bg-muted/20">
+          <div className="flex items-center gap-4 text-[11px] text-muted-foreground font-medium">
+            <span className="flex items-center gap-1.5">
+              <Kbd>↑↓</Kbd> Navegar
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Kbd>↵</Kbd> Selecionar
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Kbd>/</Kbd> Comandos
+            </span>
+          </div>
+          <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-medium">
+            <Kbd>esc</Kbd> Fechar
+          </span>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 
-const CommandShortcut = ({ children }: { children: React.ReactNode }) => (
-  <kbd className="ml-auto pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
-    {children}
-  </kbd>
-);
+// ── Sub-components ────────────────────────────────────────────────────────────
+
+function Section({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="mb-1">
+      <p className="px-5 py-1.5 text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-wider">
+        {label}
+      </p>
+      {children}
+    </div>
+  );
+}
+
+function ResultRow({
+  icon, title, subtitle, shortcut, badge, active, danger, onClick,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  subtitle?: string;
+  shortcut?: string;
+  badge?: React.ReactNode;
+  active?: boolean;
+  danger?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <motion.button
+      onClick={onClick}
+      animate={active ? { backgroundColor: 'hsl(var(--muted))' } : { backgroundColor: 'transparent' }}
+      transition={{ duration: 0.1 }}
+      className={cn(
+        'w-full flex items-center gap-3 px-5 py-2.5 text-left transition-colors',
+        'hover:bg-muted/60 group',
+        danger && 'hover:bg-red-500/10'
+      )}
+    >
+      {/* Icon */}
+      <div className={cn(
+        'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors',
+        active ? 'bg-primary/15 text-primary' : 'bg-muted/60 text-muted-foreground',
+        danger && 'text-red-500'
+      )}>
+        {icon}
+      </div>
+
+      {/* Text */}
+      <div className="flex-1 min-w-0">
+        <p className={cn(
+          'text-[14px] font-semibold truncate leading-tight',
+          danger ? 'text-red-500' : 'text-foreground'
+        )}>
+          {title}
+        </p>
+        {subtitle && (
+          <p className="text-[11px] text-muted-foreground truncate mt-0.5">{subtitle}</p>
+        )}
+      </div>
+
+      {/* Right side */}
+      {badge && <div className="shrink-0">{badge}</div>}
+      {shortcut && (
+        <Kbd className="shrink-0 opacity-50 group-hover:opacity-100 transition-opacity">{shortcut}</Kbd>
+      )}
+      {active && !badge && !shortcut && (
+        <ChevronRight className="w-4 h-4 text-muted-foreground/50 shrink-0" />
+      )}
+    </motion.button>
+  );
+}
+
+function Kbd({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <kbd className={cn(
+      'inline-flex items-center px-1.5 py-0.5 rounded-md border border-border bg-background',
+      'text-[10px] font-mono font-semibold text-muted-foreground',
+      className
+    )}>
+      {children}
+    </kbd>
+  );
+}
+
+

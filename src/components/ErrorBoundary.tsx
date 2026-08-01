@@ -83,7 +83,7 @@ export class ErrorBoundary extends Component<Props, State> {
                         <div className="pt-2">
                             <Button
                                 onClick={this.handleReset}
-                                className="w-full h-12 rounded-xl gradient-primary text-primary-foreground font-semibold gap-2 shadow-lg shadow-primary/20"
+                                className="w-full h-12 rounded-xl gradient-primary text-primary-foreground font-semibold gap-2  "
                             >
                                 <RefreshCcw className="w-4 h-4" />
                                 Recuperar Plataforma
@@ -101,3 +101,4 @@ export class ErrorBoundary extends Component<Props, State> {
         return this.props.children;
     }
 }
+

@@ -22,44 +22,52 @@ const GoalsPage = lazy(() => import("./features/goals"));
 const AccountsPage = lazy(() => import("./features/accounts"));
 const CardsPage = lazy(() => import("./features/cards"));
 const CategoriesPage = lazy(() => import("./features/categories"));
-const SettingsPage = lazy(() => import("./pages/SettingsPage"));
-const AuthPage = lazy(() => import("./pages/AuthPage"));
-const NotFound = lazy(() => import("./pages/NotFound"));
-const SpendingPlanPage = lazy(() => import("./pages/SpendingPlanPage"));
-const TransactionRulesPage = lazy(() => import("./pages/TransactionRulesPage"));
-const MonthCloseoutPage = lazy(() => import("./pages/MonthCloseoutPage"));
-const WatchlistsPage = lazy(() => import("./pages/WatchlistsPage"));
-const ProfilePage = lazy(() => import("./pages/ProfilePage"));
-const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
+const SettingsPage = lazy(() => import("./features/settings/SettingsPage"));
+const AuthPage = lazy(() => import("./features/auth/AuthPage"));
+const NotFound = lazy(() => import("./features/not-found/NotFound"));
+const SpendingPlanPage = lazy(() => import("./features/spending-plan/SpendingPlanPage"));
+const TransactionRulesPage = lazy(() => import("./features/transactions/TransactionRulesPage"));
+const MonthCloseoutPage = lazy(() => import("./features/month-closeout/MonthCloseoutPage"));
+const WatchlistsPage = lazy(() => import("./features/tools/WatchlistsPage"));
+const ProfilePage = lazy(() => import("./features/profile/ProfilePage"));
+const ResetPasswordPage = lazy(() => import("./features/auth/ResetPasswordPage"));
 const CalendarPage = lazy(() => import("./features/calendar"));
-const RecurringPage = lazy(() => import("./pages/RecurringPage"));
-const ReservesPage = lazy(() => import("./pages/ReservesPage"));
-const CalculatorPage = lazy(() => import("./pages/CalculatorPage"));
-const ComparisonPage = lazy(() => import("./pages/ComparisonPage"));
+const RecurringPage = lazy(() => import("./features/recurring/RecurringPage"));
+const ReservesPage = lazy(() => import("./features/planning/ReservesPage"));
+const CalculatorPage = lazy(() => import("./features/tools/CalculatorPage"));
+const ComparisonPage = lazy(() => import("./features/comparison/ComparisonPage"));
 const JournalPage = lazy(() => import("./features/journal"));
-const SimulatorPage = lazy(() => import("./pages/SimulatorPage"));
-const EventsPage = lazy(() => import("./pages/EventsPage"));
-const SharedReportPage = lazy(() => import("./pages/SharedReportPage"));
-const AutomationsPage = lazy(() => import("./pages/AutomationsPage"));
-const NetWorthPage = lazy(() => import("./pages/NetWorthPage"));
-const DebtsPage = lazy(() => import("./pages/DebtsPage"));
-const CashFlowPage = lazy(() => import("./pages/CashFlowPage"));
-const SplitPage = lazy(() => import("./pages/SplitPage"));
-const AlertsPage = lazy(() => import("./pages/AlertsPage"));
-const SubscriptionsPage = lazy(() => import("./pages/SubscriptionsPage"));
-const MonthlyDigestPage = lazy(() => import("./pages/MonthlyDigestPage"));
+const SimulatorPage = lazy(() => import("./features/tools/SimulatorPage"));
+const EventsPage = lazy(() => import("./features/events/EventsPage"));
+const SharedReportPage = lazy(() => import("./features/shared-report/SharedReportPage"));
+const AutomationsPage = lazy(() => import("./features/automations/AutomationsPage"));
+const NetWorthPage = lazy(() => import("./features/net-worth/NetWorthPage"));
+const DebtsPage = lazy(() => import("./features/planning/DebtsPage"));
+const CashFlowPage = lazy(() => import("./features/cashflow/CashFlowPage"));
+const SplitPage = lazy(() => import("./features/tools/SplitPage"));
+const AlertsPage = lazy(() => import("./features/alerts/AlertsPage"));
+const SubscriptionsPage = lazy(() => import("./features/planning/SubscriptionsPage"));
+const MonthlyDigestPage = lazy(() => import("./features/stats/MonthlyDigestPage"));
 const InvestmentsPage = lazy(() => import("./features/investments"));
-const ReconciliationPage = lazy(() => import("./pages/ReconciliationPage"));
-const AdminDashboardPage = lazy(() => import("./pages/admin/AdminDashboardPage"));
-const AdminUsersPage = lazy(() => import("./pages/admin/AdminUsersPage"));
-const AdminMetricsPage = lazy(() => import("./pages/admin/AdminMetricsPage"));
-const AdminAuditPage = lazy(() => import("./pages/admin/AdminAuditPage"));
-const IconsShowcase = lazy(() => import("./pages/IconsShowcase"));
+const ReconciliationPage = lazy(() => import("./features/reconciliation/ReconciliationPage"));
+const AdminDashboardPage = lazy(() => import("./features/admin/AdminDashboardPage"));
+const AdminUsersPage = lazy(() => import("./features/admin/AdminUsersPage"));
+const AdminMetricsPage = lazy(() => import("./features/admin/AdminMetricsPage"));
+const AdminAuditPage = lazy(() => import("./features/admin/AdminAuditPage"));
+const IconsShowcase = lazy(() => import("./features/icons-showcase/IconsShowcase"));
+const McpPage = lazy(() => import("./features/mcp/McpPage"));
 
 // Alert notification checker component
 import { useAlertNotifications } from '@/shared/hooks/useAlertNotifications';
+import { useAutoLogout } from '@/shared/hooks/useAutoLogout';
+
 function AlertNotificationChecker() {
   useAlertNotifications();
+  return null;
+}
+
+function SecurityHooksWrapper() {
+  useAutoLogout();
   return null;
 }
 
@@ -120,6 +128,7 @@ const AppRoutes = () => {
             <Route path="/reconciliation" element={<ReconciliationPage />} />
             <Route path="/monthly-digest" element={<Navigate to="/stats?tab=digest" replace />} />
             <Route path="/icons-showcase" element={<IconsShowcase />} />
+            <Route path="/mcp" element={<McpPage />} />
           </Route>
 
           <Route path="/report/:token" element={<SharedReportPage />} />
@@ -150,6 +159,7 @@ const App = () => (
       <AuthProvider>
         <BrowserRouter>
           <AlertNotificationChecker />
+          <SecurityHooksWrapper />
           <AppRoutes />
           <Toaster />
           <Sonner />

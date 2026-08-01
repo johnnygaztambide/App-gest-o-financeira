@@ -1,3 +1,4 @@
+import { getErrorMessage } from '@/lib/network-error';
 import { useBudgets } from '@/features/budgets/hooks/useBudgets';
 import { useCategories } from '@/shared/hooks/useCategories';
 import { useTransactions } from '@/features/transactions/hooks/useTransactions';
@@ -10,6 +11,7 @@ import {
   CheckCircle2, AlertTriangle, TrendingUp, TrendingDown, ArrowRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { BUDGET_TEMPLATES } from './components/BudgetTemplates';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -28,57 +30,6 @@ import { ConfirmDeleteDialog } from '@/shared/components/ConfirmDeleteDialog';
 import { formatCurrency } from '@/lib/format';
 
 // Budget templates
-const BUDGET_TEMPLATES = {
-  conservative: {
-    name: 'Conservador',
-    description: 'Prioriza segurança e reserva financeira',
-    distribution: {
-      'Moradia': 25,
-      'Alimentação': 20,
-      'Transporte': 10,
-      'Saúde': 8,
-      'Educação': 7,
-      'Lazer': 5,
-      'Compras': 5,
-      'Assinaturas': 3,
-      'Outros': 2,
-      'Reserva de Emergência': 15,
-    },
-  },
-  moderate: {
-    name: 'Moderado',
-    description: 'Equilíbrio entre gastos e investimentos',
-    distribution: {
-      'Moradia': 25,
-      'Alimentação': 15,
-      'Transporte': 12,
-      'Saúde': 6,
-      'Educação': 8,
-      'Lazer': 10,
-      'Compras': 8,
-      'Assinaturas': 5,
-      'Outros': 3,
-      'Reserva de Emergência': 8,
-    },
-  },
-  aggressive: {
-    name: 'Agressivo',
-    description: 'Maximiza investimentos e lazer',
-    distribution: {
-      'Moradia': 20,
-      'Alimentação': 12,
-      'Transporte': 8,
-      'Saúde': 5,
-      'Educação': 10,
-      'Lazer': 15,
-      'Compras': 10,
-      'Assinaturas': 5,
-      'Outros': 5,
-      'Reserva de Emergência': 10,
-    },
-  },
-} as const;
-
 // SVG circular progress ring
 const CircularProgress = ({ pct, size = 80, stroke = 6, color = '#00FF7F' }: { pct: number; size?: number; stroke?: number; color?: string }) => {
   const r = (size - stroke) / 2;
@@ -139,7 +90,7 @@ const BudgetsPage = () => {
 
   const getSpent = (catId: string) =>
     transactions
-      .filter((t: any) => t.type === 'expense' && t.category_id === catId)
+      .filter((t) => t.type === 'expense' && t.category_id === catId)
       .reduce((s: number, t: any) => s + Number(t.amount), 0);
 
   const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
@@ -165,11 +116,11 @@ const BudgetsPage = () => {
   // Most expenses ranking
   const mostExpenses = useMemo(() => {
     const byCat: Record<string, { name: string; icon: string; color: string; amount: number }> = {};
-    transactions.filter((t: any) => t.type === 'expense').forEach((t: any) => {
-      const cat = t.category || categories.find((c: any) => c.id === t.category_id);
+    transactions.filter((t) => t.type === 'expense').forEach((t) => {
+      const cat = t.category || categories.find((c) => c.id === t.category_id);
       const key = t.category_id || 'other';
       if (!byCat[key]) {
-        byCat[key] = { name: cat?.name || 'Outros', icon: cat?.icon || '📦', color: cat?.color || '#94a3b8', amount: 0 };
+        byCat[key] = { name: cat?.name || 'Outros', icon: cat?.icon || '📝', color: cat?.color || '#94a3b8', amount: 0 };
       }
       byCat[key].amount += Number(t.amount);
     });
@@ -193,8 +144,8 @@ const BudgetsPage = () => {
       if (isNaN(val) || val <= 0) { setEditingBudgetId(null); return; }
       await updateBudget.mutateAsync({ id: budgetId, planned_amount: val });
       toast({ title: 'Orçamento atualizado!' });
-    } catch (e: any) {
-      toast({ title: 'Erro', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' });
     }
     setEditingBudgetId(null);
   };
@@ -205,7 +156,7 @@ const BudgetsPage = () => {
       await addBudget.mutateAsync({ category_id: categoryId, month: currentMonth.getMonth() + 1, year: currentMonth.getFullYear(), planned_amount: parseFloat(amount) });
       setShowAdd(false); setCategoryId(''); setAmount('');
       toast({ title: 'Orçamento criado!' });
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    } catch (e: unknown) { toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' }); }
   };
 
   const handleSuggestAmount = async (catId: string) => {
@@ -221,7 +172,7 @@ const BudgetsPage = () => {
       const avg = Math.round(data.reduce((s, t) => s + Number(t.amount), 0) / 3);
       setAmount(String(avg));
       toast({ title: 'Sugestão aplicada', description: `Média dos últimos 3 meses: ${formatCurrency(avg)}` });
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    } catch (e: unknown) { toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' }); }
     finally { setSuggestingId(null); }
   };
 
@@ -238,7 +189,7 @@ const BudgetsPage = () => {
       if (toCopy.length === 0) { toast({ title: 'Nada para copiar', description: 'Todas as categorias já têm orçamento neste mês.' }); return; }
       for (const b of toCopy) { await addBudget.mutateAsync({ category_id: b.category_id!, month: currentMonth.getMonth() + 1, year: currentMonth.getFullYear(), planned_amount: Number(b.planned_amount) }); }
       toast({ title: `${toCopy.length} orçamento(s) copiado(s)!` });
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    } catch (e: unknown) { toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' }); }
     finally { setCopying(false); }
   };
 
@@ -258,7 +209,7 @@ const BudgetsPage = () => {
         await addBudget.mutateAsync({ category_id: (b as any).category_id!, month: nextMonth, year: nextYear, planned_amount: Number((b as any).planned_amount) });
       }
       toast({ title: `${toCopy.length} orçamento(s) copiado(s) para o próximo mês!` });
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    } catch (e: unknown) { toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' }); }
     finally { setCopyingNext(false); }
   };
 
@@ -322,7 +273,7 @@ const BudgetsPage = () => {
       await updateBudget.mutateAsync({ id: moveTo, planned_amount: Number((toBudget as any).planned_amount) + val });
       toast({ title: 'Saldo transferido!', description: `${formatCurrency(val)} movido com sucesso.` });
       setMoveDialog(false); setMoveFrom(''); setMoveTo(''); setMoveAmount('');
-    } catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+    } catch (e: unknown) { toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' }); }
   };
 
   // --- Loading ---
@@ -414,7 +365,7 @@ const BudgetsPage = () => {
         onConfirm={async () => {
           if (deleteId) {
             try { await deleteBudget.mutateAsync(deleteId); toast({ title: 'Orçamento removido' }); }
-            catch (e: any) { toast({ title: 'Erro', description: e.message, variant: 'destructive' }); }
+            catch (e: unknown) { toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' }); }
             setDeleteId(null);
           }
         }}
@@ -807,7 +758,7 @@ const BudgetsPage = () => {
               <motion.div key={b.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="glass-card rounded-2xl p-4">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-lg">{cat?.icon || '📦'}</span>
+                    <span className="text-lg">{cat?.icon || '📝'}</span>
                     <span className="font-medium text-sm">{cat?.name || 'Category'}</span>
                   </div>
                   <div className="flex items-center gap-2">

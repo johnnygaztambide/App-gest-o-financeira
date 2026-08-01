@@ -14,7 +14,7 @@ interface GoalsChartProps {
 const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
     if (!active || !payload?.length) return null;
     return (
-        <div className="bg-card border border-border rounded-xl shadow-lg px-4 py-2.5 text-xs">
+        <div className="bg-card border border-border rounded-xl  px-4 py-2.5 text-xs">
             <p className="text-muted-foreground mb-0.5 font-medium">{label}</p>
             <p className="font-bold text-foreground text-sm">{formatCurrency(payload[0].value ?? 0)}</p>
         </div>
@@ -87,3 +87,4 @@ export const GoalsChart = ({ data }: GoalsChartProps) => {
         </motion.div>
     );
 };
+

@@ -1,2 +1,2 @@
-// ── Tools Feature ─────────────────────────────────────────────────────────
-// Agrupa: Calculadora, Simulador, FIRE, Split, Cofre, Watchlists, Hábitos
+// Tools feature — agrupa: Calculadora, Simulador, FIRE, Split, Cofre, Watchlists, Hábitos
+export { default } from './ToolsPage';

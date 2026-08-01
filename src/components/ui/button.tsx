@@ -11,7 +11,7 @@ const buttonVariants = cva(
       variant: {
         // Primary — roxo sólido com hover mais claro, sombra sutil
         default:
-          "bg-primary text-primary-foreground rounded-lg shadow-sm hover:bg-primary/90 active:scale-[0.98]",
+          "bg-primary text-primary-foreground rounded-lg  hover:bg-primary/90 active:scale-[0.98]",
 
         // Destructivo — vermelho claro no dark
         destructive:
@@ -19,7 +19,7 @@ const buttonVariants = cva(
 
         // Outline — borda definida, fundo transparente
         outline:
-          "border border-border bg-transparent text-foreground rounded-lg hover:bg-secondary hover:border-border/80 active:scale-[0.98]",
+          "border border-border bg-transparent text-foreground rounded-lg hover:bg-secondary /80 active:scale-[0.98]",
 
         // Secondary — fundo muted, usa o card como base
         secondary:
@@ -63,3 +63,5 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 Button.displayName = "Button";
 
 export { Button, buttonVariants };
+
+

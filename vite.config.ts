@@ -3,7 +3,6 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 
-// https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
@@ -11,23 +10,21 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
-    mode === 'development' &&
-    componentTagger(),
+    mode === 'development' && componentTagger(),
   ].filter(Boolean),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  // Deixa o Vite gerenciar o cache de deps automaticamente
+  // NÃO usar force:true — causa re-otimização a cada startup (lento)
+  // NÃO usar include extenso — causa conflitos de versão (504 errors)
   optimizeDeps: {
-    force: true,
+    // Apenas as libs que o Vite não consegue detectar automaticamente
     include: [
-      'react-router-dom',
-      '@supabase/supabase-js',
-      '@tanstack/react-query',
-      'framer-motion',
-      'lucide-react',
-      'recharts'
-    ]
-  }
+      'date-fns',
+      'date-fns/locale',
+    ],
+  },
 }));

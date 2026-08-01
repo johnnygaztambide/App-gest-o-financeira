@@ -1,3 +1,4 @@
+import { getErrorMessage } from '@/lib/network-error';
 import { useAccounts } from '@/features/accounts/hooks/useAccounts';
 import { useProfile } from '@/shared/hooks/useProfile';
 import { useCategories } from '@/shared/hooks/useCategories';
@@ -132,9 +133,9 @@ const AccountsPage = () => {
     for (let d = 1; d <= daysInMonth; d++) {
       const dayStr = `${d}`;
       const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      const dayTxs = (transactions || []).filter((t: any) => t.date === dateStr);
-      const income = dayTxs.filter((t: any) => t.type === 'income').reduce((s: number, t: any) => s + Number(t.amount), 0);
-      const expense = dayTxs.filter((t: any) => t.type === 'expense').reduce((s: number, t: any) => s + Number(t.amount), 0);
+      const dayTxs = (transactions || []).filter((t) => t.date === dateStr);
+      const income = dayTxs.filter((t) => t.type === 'income').reduce((s: number, t: any) => s + Number(t.amount), 0);
+      const expense = dayTxs.filter((t) => t.type === 'expense').reduce((s: number, t: any) => s + Number(t.amount), 0);
       days.push({ day: dayStr, income, expense });
     }
     return days;
@@ -142,17 +143,17 @@ const AccountsPage = () => {
 
   // Statistics: category breakdown
   const statsData = useMemo(() => {
-    const filtered = (transactions || []).filter((t: any) => t.type === statsTab);
+    const filtered = (transactions || []).filter((t) => t.type === statsTab);
     const total = filtered.reduce((s: number, t: any) => s + Number(t.amount), 0);
     const byCat: Record<string, { name: string; icon: string; color: string; amount: number }> = {};
-    filtered.forEach((t: any) => {
+    filtered.forEach((t) => {
       const catId = t.category_id || 'other';
       const cat = t.category || categories.find(c => c.id === catId);
       const key = catId;
       if (!byCat[key]) {
         byCat[key] = {
           name: cat?.name || 'Outros',
-          icon: cat?.icon || '📦',
+          icon: cat?.icon || '📝',
           color: cat?.color || '#94a3b8',
           amount: 0,
         };
@@ -162,6 +163,39 @@ const AccountsPage = () => {
     const items = Object.values(byCat).sort((a, b) => b.amount - a.amount);
     return { total, items };
   }, [transactions, categories, statsTab]);
+
+  const slicesWithAngles = useMemo(() => {
+    const activeSlices = statsData.items.length > 0
+      ? statsData.items.filter(d => d.amount > 0)
+      : [{ name: 'Sem dados', amount: 1, color: '#e5e7eb' }];
+    const N = activeSlices.length;
+    if (N === 0) return [];
+    const paddingAngle = N > 1 ? 6 : 0;
+    const minSliceAngle = 32; // Enforce minimum angle of 32 degrees to ensure rounded corners (cornerRadius={13}) render correctly
+    const totalPadding = N * paddingAngle;
+    const availableAngle = 360 - totalPadding;
+
+    const totalVal = statsData.items.length > 0 ? (statsData.total || 1) : 1;
+    const minAngleSum = N * minSliceAngle;
+    const slices = activeSlices.map((entry) => {
+      let sliceAngle = minSliceAngle;
+      if (availableAngle > minAngleSum && totalVal > 0) {
+        const remainingAngle = availableAngle - minAngleSum;
+        sliceAngle = minSliceAngle + remainingAngle * (entry.amount / totalVal);
+      } else {
+        sliceAngle = totalVal > 0 ? (entry.amount / totalVal) * availableAngle : availableAngle;
+      }
+      return { ...entry, sliceAngle };
+    });
+
+    let currentAngle = 90;
+    return slices.map((entry) => {
+      const startAngle = currentAngle;
+      const endAngle = currentAngle - entry.sliceAngle;
+      currentAngle = endAngle - paddingAngle;
+      return { ...entry, startAngle, endAngle };
+    });
+  }, [statsData]);
 
   // Recent transactions (last 6)
   const recentTxs = useMemo(() => {
@@ -174,8 +208,8 @@ const AccountsPage = () => {
       await addAccount.mutateAsync({ name, type, balance: parseFloat(balance) || 0, color });
       setShowAdd(false); setName(''); setBalance('');
       toast({ title: 'Conta criada!' });
-    } catch (e: any) {
-      toast({ title: 'Erro', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -184,8 +218,8 @@ const AccountsPage = () => {
     try {
       await deleteAccount.mutateAsync(deleteId);
       toast({ title: 'Conta removida' });
-    } catch (e: any) {
-      toast({ title: 'Erro', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' });
     }
     setDeleteId(null);
   };
@@ -198,8 +232,8 @@ const AccountsPage = () => {
         title: !archived ? 'Conta arquivada' : 'Conta restaurada',
         description: acc ? `"${acc.name}" foi ${!archived ? 'arquivada' : 'restaurada'} com sucesso.` : undefined,
       });
-    } catch (e: any) {
-      toast({ title: 'Erro', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -223,12 +257,12 @@ const AccountsPage = () => {
       });
       toast({ title: 'Saldo ajustado!', description: `Diferença de ${formatCurrency(Math.abs(diff))} registrada.` });
       setShowAdjust(null); setAdjustBalance('');
-    } catch (e: any) {
-      toast({ title: 'Erro', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' });
     }
   };
 
-  const getMethodLabel = (tx: any) => {
+  const getMethodLabel = (tx) => {
     if (tx.card_id) {
       return `Cartão`;
     }
@@ -277,8 +311,8 @@ const AccountsPage = () => {
       });
       setShowTransfer(false);
       setTransferFrom(''); setTransferTo(''); setTransferAmount('');
-    } catch (e: any) {
-      toast({ title: 'Erro na transferência', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Erro na transferência', description: getErrorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -287,8 +321,8 @@ const AccountsPage = () => {
     try {
       await updateProfile.mutateAsync({ hide_values: !profile?.hide_values });
       toast({ title: profile?.hide_values ? 'Valores visíveis' : 'Valores ocultos' });
-    } catch (e: any) {
-      toast({ title: 'Erro', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -296,8 +330,8 @@ const AccountsPage = () => {
   const handleToggleIncludeInTotal = async (id: string, current: boolean) => {
     try {
       await updateAccount.mutateAsync({ id, include_in_total: !current });
-    } catch (e: any) {
-      toast({ title: 'Erro', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -316,7 +350,7 @@ const AccountsPage = () => {
 
   // ==================== DESKTOP VIEW ====================
   if (!isMobile) {
-    const C = 'bg-card rounded-2xl shadow-[0_2px_16px_rgba(0,0,0,0.05)] transition-shadow duration-300';
+    const C = 'bg-card rounded-2xl border border-border  duration-300';
     return (
       <div className="space-y-5">
         <div className="flex items-center justify-between">
@@ -324,7 +358,7 @@ const AccountsPage = () => {
             <h1 className="text-2xl font-bold tracking-tight text-foreground">Contas</h1>
             <p className="text-sm text-muted-foreground mt-0.5">Gerencie suas contas, saldos e movimentações</p>
           </div>
-          <Button onClick={() => setShowAdd(true)} className="bg-primary text-primary-foreground rounded-lg gap-2 shadow-sm hover:shadow-md transition-all">
+          <Button onClick={() => setShowAdd(true)} className="bg-primary text-primary-foreground rounded-lg gap-2   transition-all">
             <Plus className="w-4 h-4" /> Nova Conta
           </Button>
         </div>
@@ -499,7 +533,7 @@ const AccountsPage = () => {
             { icon: CreditCard, label: 'Meus Cartões', sub: 'Faturas e limites', action: () => navigate('/cards') },
           ].map(({ icon: Ic, label, sub, action }, i) => (
             <motion.button key={label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.03 }}
-              onClick={action} className={`${C} p-4 flex items-center gap-3 text-left group cursor-pointer hover:shadow-[0_4px_24px_rgba(0,0,0,0.08)] w-full`}>
+              onClick={action} className={`${C} p-4 flex items-center gap-3 text-left group cursor-pointer  w-full`}>
               <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/15 transition-colors">
                 <Ic className="w-5 h-5 text-primary" />
               </div>
@@ -631,38 +665,49 @@ const AccountsPage = () => {
 
             {/* Donut */}
             <div className="flex items-center gap-4">
-              <div className="relative w-[150px] h-[150px] flex-shrink-0">
+              <div className="relative w-40 h-40 flex-shrink-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie
-                      data={statsData.items.length > 0 ? statsData.items : [{ name: 'Sem dados', amount: 1 }]}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={45}
-                      outerRadius={70}
-                      dataKey="amount"
-                      stroke="none"
-                      paddingAngle={2}
-                    >
-                      {(statsData.items.length > 0 ? statsData.items : [{ name: 'Sem dados', amount: 1, color: '#e5e7eb' }]).map((entry, idx) => (
-                        <Cell key={idx} fill={entry.color || DONUT_COLORS[idx % DONUT_COLORS.length]} />
-                      ))}
-                    </Pie>
+                    {slicesWithAngles.map((entry, index) => {
+                      let animationBegin = 0;
+                      for (let j = 0; j < index; j++) {
+                        const prev = slicesWithAngles[j];
+                        const prevDuration = Math.max(200, Math.round((prev.amount / (statsData.total || 1)) * 600));
+                        animationBegin += prevDuration + 50;
+                      }
+                      const duration = Math.max(200, Math.round((entry.amount / (statsData.total || 1)) * 600));
+
+                      return (
+                        <Pie
+                          key={entry.name}
+                          data={[{ name: entry.name, amount: entry.amount }]}
+                          dataKey="amount"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={48}
+                          outerRadius={74}
+                          startAngle={entry.startAngle}
+                          endAngle={entry.endAngle}
+                          fill={entry.color || DONUT_COLORS[index % DONUT_COLORS.length]}
+                          stroke="none"
+                          cornerRadius={13}
+                          animationBegin={animationBegin}
+                          animationDuration={duration}
+                          isAnimationActive={true}
+                        />
+                      );
+                    })}
                   </PieChart>
                 </ResponsiveContainer>
                 {/* Center label */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <p className="text-[10px] text-muted-foreground">
-                    Total {statsTab === 'income' ? 'receitas' : 'despesas'}
-                  </p>
-                  <p className="text-lg font-bold font-display">
-                    {showValues ? formatCurrency(statsData.total).split(',')[0] : '••••••'}
-                  </p>
-                  {showValues && (
-                    <span className="text-xs text-muted-foreground">
-                      ,{formatCurrency(statsData.total).split(',')[1]}
-                    </span>
-                  )}
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="text-[9px] text-muted-foreground/60 uppercase tracking-widest font-bold mb-1">
+                    {statsTab === 'income' ? 'Receitas' : 'Despesas'}
+                  </span>
+                  <span className="text-base font-bold text-foreground leading-none">
+                    {showValues ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(statsData.total) : '••••'}
+                  </span>
                 </div>
               </div>
 
@@ -729,7 +774,7 @@ const AccountsPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {recentTxs.map((tx: any, i: number) => (
+                {recentTxs.map((tx, i: number) => (
                   <motion.tr
                     key={tx.id}
                     initial={{ opacity: 0 }}
@@ -745,7 +790,7 @@ const AccountsPage = () => {
                     </td>
                     <td className="py-3 pl-6">
                       <div className="flex items-center gap-2">
-                        <span className="text-base">{tx.category?.icon || '📦'}</span>
+                        <span className="text-base">{tx.category?.icon || '📝'}</span>
                         <span className="font-medium">{tx.description}</span>
                       </div>
                     </td>
@@ -1167,3 +1212,7 @@ const AccountsPage = () => {
 };
 
 export default AccountsPage;
+
+
+
+

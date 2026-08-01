@@ -1,3 +1,4 @@
+import { getErrorMessage } from '@/lib/network-error';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -286,8 +287,8 @@ export const AddTransactionSheet = ({ open, onOpenChange }: Props) => {
 
       resetForm();
       onOpenChange(false);
-    } catch (e: any) {
-      toast({ title: 'Erro', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Erro', description: getErrorMessage(e), variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }

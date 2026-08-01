@@ -1,6 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useCrud } from '@/shared/hooks/useCrud';
 import { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
 
 export type Account = Tables<'accounts'>;
@@ -8,57 +8,14 @@ export type AccountInsert = TablesInsert<'accounts'>;
 export type AccountUpdate = TablesUpdate<'accounts'>;
 
 export function useAccounts() {
-  const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const query = useQuery({
-    queryKey: ['accounts', user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('accounts')
-        .select('*')
-        .order('sort_order', { ascending: true });
-      if (error) throw error;
-      return data as Account[];
-    },
-    enabled: !!user,
-    staleTime: 5 * 60 * 1000,     // 5 minutos
-    gcTime: 10 * 60 * 1000,        // 10 minutos
-  });
-
-  const addAccount = useMutation({
-    mutationFn: async (account: Omit<AccountInsert, 'user_id'>) => {
-      const { data, error } = await supabase
-        .from('accounts')
-        .insert({ ...account, user_id: user!.id })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['accounts'] }),
-  });
-
-  const updateAccount = useMutation({
-    mutationFn: async ({ id, ...updates }: AccountUpdate & { id: string }) => {
-      const { data, error } = await supabase
-        .from('accounts')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['accounts'] }),
-  });
-
-  const deleteAccount = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from('accounts').delete().eq('id', id);
-      if (error) throw error;
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['accounts'] }),
+  const crud = useCrud<Account, AccountInsert, AccountUpdate>({
+    table: 'accounts',
+    queryKey: 'accounts',
+    order: { column: 'sort_order', ascending: true },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 
   const toggleFavorite = useMutation({
@@ -73,11 +30,11 @@ export function useAccounts() {
   });
 
   return {
-    accounts: query.data ?? [],
-    isLoading: query.isLoading,
-    addAccount,
-    updateAccount,
-    deleteAccount,
+    accounts: crud.data,
+    isLoading: crud.isLoading,
+    addAccount: crud.add,
+    updateAccount: crud.update,
+    deleteAccount: crud.remove,
     toggleFavorite,
   };
 }

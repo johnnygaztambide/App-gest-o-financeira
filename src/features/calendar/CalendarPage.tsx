@@ -108,14 +108,14 @@ const CalendarPage = () => {
   // Filter transactions by status
   const filteredTxs = useMemo(() => {
     if (statusFilter === 'all') return transactions;
-    if (statusFilter === 'paid') return transactions.filter((t: any) => t.paid);
-    return transactions.filter((t: any) => !t.paid);
+    if (statusFilter === 'paid') return transactions.filter((t) => t.paid);
+    return transactions.filter((t) => !t.paid);
   }, [transactions, statusFilter]);
 
   // Group transactions by day
   const txByDay = useMemo(() => {
     const map: Record<number, { income: number; expense: number; pending: number; txs: any[] }> = {};
-    filteredTxs.forEach((tx: any) => {
+    filteredTxs.forEach((tx) => {
       const d = new Date(tx.date).getDate();
       if (!map[d]) map[d] = { income: 0, expense: 0, pending: 0, txs: [] };
       if (tx.type === 'income') map[d].income += Number(tx.amount);
@@ -138,9 +138,9 @@ const CalendarPage = () => {
   const selectedTxs = selectedDay ? txByDay[selectedDay]?.txs || [] : [];
 
   // Summary (from unfiltered transactions)
-  const totalIncome = transactions.filter((t: any) => t.type === 'income').reduce((s: number, t: any) => s + Number(t.amount), 0);
-  const totalExpense = transactions.filter((t: any) => t.type === 'expense').reduce((s: number, t: any) => s + Number(t.amount), 0);
-  const totalPending = transactions.filter((t: any) => !t.paid).length;
+  const totalIncome = transactions.filter((t) => t.type === 'income').reduce((s: number, t: any) => s + Number(t.amount), 0);
+  const totalExpense = transactions.filter((t) => t.type === 'expense').reduce((s: number, t: any) => s + Number(t.amount), 0);
+  const totalPending = transactions.filter((t) => !t.paid).length;
   const monthBalance = totalIncome - totalExpense;
 
   return (
@@ -273,7 +273,7 @@ const CalendarPage = () => {
                 </div>
               )}
               <div className="space-y-2 max-h-[400px] overflow-y-auto">
-                {selectedTxs.map((tx: any) => {
+                {selectedTxs.map((tx) => {
                   const isFuturePendingTx = new Date(tx.date) > today && !tx.paid;
                   return (
                     <div key={tx.id} className={`flex items-center justify-between py-2 px-3 rounded-xl bg-secondary/50 ${isFuturePendingTx ? 'opacity-60 border border-dashed border-warning/30' : ''}`}>

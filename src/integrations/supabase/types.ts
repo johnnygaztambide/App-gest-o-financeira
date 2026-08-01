@@ -679,6 +679,57 @@ export type Database = {
           },
         ]
       }
+      investments: {
+        Row: {
+          color: string
+          created_at: string
+          current_amount: number
+          icon: string
+          id: string
+          invested_amount: number
+          maturity_date: string | null
+          monthly_rate: number
+          name: string
+          notes: string | null
+          purchase_date: string | null
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          current_amount?: number
+          icon?: string
+          id?: string
+          invested_amount?: number
+          maturity_date?: string | null
+          monthly_rate?: number
+          name: string
+          notes?: string | null
+          purchase_date?: string | null
+          type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          current_amount?: number
+          icon?: string
+          id?: string
+          invested_amount?: number
+          maturity_date?: string | null
+          monthly_rate?: number
+          name?: string
+          notes?: string | null
+          purchase_date?: string | null
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       invoice_payments: {
         Row: {
           account_id: string
@@ -766,6 +817,295 @@ export type Database = {
           notes?: string | null
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      mcp_action_log: {
+        Row: {
+          agent_mode: string | null
+          api_key_id: string | null
+          arguments: Json
+          created_at: string
+          duration_ms: number | null
+          error_message: string | null
+          id: string
+          ip_address: string | null
+          result: Json | null
+          success: boolean
+          thought_trace: string | null
+          tool_name: string
+          user_id: string
+        }
+        Insert: {
+          agent_mode?: string | null
+          api_key_id?: string | null
+          arguments?: Json
+          created_at?: string
+          duration_ms?: number | null
+          error_message?: string | null
+          id?: string
+          ip_address?: string | null
+          result?: Json | null
+          success?: boolean
+          thought_trace?: string | null
+          tool_name: string
+          user_id: string
+        }
+        Update: {
+          agent_mode?: string | null
+          api_key_id?: string | null
+          arguments?: Json
+          created_at?: string
+          duration_ms?: number | null
+          error_message?: string | null
+          id?: string
+          ip_address?: string | null
+          result?: Json | null
+          success?: boolean
+          thought_trace?: string | null
+          tool_name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_action_log_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "mcp_api_keys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mcp_agent_memory: {
+        Row: {
+          created_at: string
+          id: string
+          importance: number | null
+          key_name: string
+          updated_at: string
+          user_id: string
+          value: Json
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          importance?: number | null
+          key_name: string
+          updated_at?: string
+          user_id: string
+          value: Json
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          importance?: number | null
+          key_name?: string
+          updated_at?: string
+          user_id?: string
+          value?: Json
+        }
+        Relationships: []
+      }
+      mcp_api_keys: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          id: string
+          key_hash: string
+          key_prefix: string
+          last_used_at: string | null
+          name: string
+          revoked: boolean
+          scopes: string[]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          key_hash: string
+          key_prefix: string
+          last_used_at?: string | null
+          name: string
+          revoked?: boolean
+          scopes?: string[]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          key_hash?: string
+          key_prefix?: string
+          last_used_at?: string | null
+          name?: string
+          revoked?: boolean
+          scopes?: string[]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mcp_oauth_codes: {
+        Row: {
+          access_token: string
+          client_id: string
+          code: string
+          code_challenge: string
+          created_at: string
+          expires_at: string
+          id: string
+          redirect_uri: string
+          refresh_token: string | null
+          scopes: string[]
+        }
+        Insert: {
+          access_token: string
+          client_id?: string
+          code: string
+          code_challenge: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          redirect_uri: string
+          refresh_token?: string | null
+          scopes?: string[]
+        }
+        Update: {
+          access_token?: string
+          client_id?: string
+          code?: string
+          code_challenge?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          redirect_uri?: string
+          refresh_token?: string | null
+          scopes?: string[]
+        }
+        Relationships: []
+      }
+      mcp_oauth_sessions: {
+        Row: {
+          client_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          revoked: boolean
+          scopes: string[]
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          revoked?: boolean
+          scopes?: string[]
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          revoked?: boolean
+          scopes?: string[]
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mcp_pending_approvals: {
+        Row: {
+          api_key_id: string | null
+          arguments: Json
+          created_at: string
+          expires_at: string
+          id: string
+          resolved_at: string | null
+          result: Json | null
+          risk_level: string
+          risk_reason: string
+          status: string
+          tool_name: string
+          user_id: string
+        }
+        Insert: {
+          api_key_id?: string | null
+          arguments?: Json
+          created_at?: string
+          expires_at?: string
+          id?: string
+          resolved_at?: string | null
+          result?: Json | null
+          risk_level?: string
+          risk_reason: string
+          status?: string
+          tool_name: string
+          user_id: string
+        }
+        Update: {
+          api_key_id?: string | null
+          arguments?: Json
+          created_at?: string
+          expires_at?: string
+          id?: string
+          resolved_at?: string | null
+          result?: Json | null
+          risk_level?: string
+          risk_reason?: string
+          status?: string
+          tool_name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_pending_approvals_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "mcp_api_keys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      month_closeouts: {
+        Row: {
+          balance_adjustment: number
+          created_at: string
+          id: string
+          month: number
+          notes: string | null
+          paid_count: number
+          pending_count: number
+          score: number
+          user_id: string
+          year: number
+        }
+        Insert: {
+          balance_adjustment?: number
+          created_at?: string
+          id?: string
+          month: number
+          notes?: string | null
+          paid_count?: number
+          pending_count?: number
+          score?: number
+          user_id: string
+          year: number
+        }
+        Update: {
+          balance_adjustment?: number
+          created_at?: string
+          id?: string
+          month?: number
+          notes?: string | null
+          paid_count?: number
+          pending_count?: number
+          score?: number
+          user_id?: string
+          year?: number
         }
         Relationships: []
       }
@@ -898,6 +1238,96 @@ export type Database = {
           monthly_report_enabled?: boolean | null
           timezone?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      purchase_plans: {
+        Row: {
+          category: string
+          color: string
+          created_at: string
+          icon: string
+          id: string
+          linked_reserve_id: string | null
+          name: string
+          notes: string | null
+          saved_amount: number
+          target_date: string | null
+          total_amount: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: string
+          color?: string
+          created_at?: string
+          icon?: string
+          id?: string
+          linked_reserve_id?: string | null
+          name: string
+          notes?: string | null
+          saved_amount?: number
+          target_date?: string | null
+          total_amount?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          color?: string
+          created_at?: string
+          icon?: string
+          id?: string
+          linked_reserve_id?: string | null
+          name?: string
+          notes?: string | null
+          saved_amount?: number
+          target_date?: string | null
+          total_amount?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reconciliation_sessions: {
+        Row: {
+          account_id: string
+          app_balance: number
+          bank_balance: number
+          created_at: string
+          difference: number
+          id: string
+          notes: string | null
+          period_end: string
+          period_start: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          account_id: string
+          app_balance?: number
+          bank_balance?: number
+          created_at?: string
+          difference?: number
+          id?: string
+          notes?: string | null
+          period_end: string
+          period_start: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string
+          app_balance?: number
+          bank_balance?: number
+          created_at?: string
+          difference?: number
+          id?: string
+          notes?: string | null
+          period_end?: string
+          period_start?: string
+          status?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -1337,6 +1767,54 @@ export type Database = {
         }
         Relationships: []
       }
+      warranties: {
+        Row: {
+          amount: number
+          color: string
+          created_at: string
+          expiry_date: string
+          id: string
+          linked_vault_id: string | null
+          name: string
+          notes: string | null
+          provider: string | null
+          purchase_date: string | null
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          color?: string
+          created_at?: string
+          expiry_date: string
+          id?: string
+          linked_vault_id?: string | null
+          name: string
+          notes?: string | null
+          provider?: string | null
+          purchase_date?: string | null
+          type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          color?: string
+          created_at?: string
+          expiry_date?: string
+          id?: string
+          linked_vault_id?: string | null
+          name?: string
+          notes?: string | null
+          provider?: string | null
+          purchase_date?: string | null
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       watchlists: {
         Row: {
           category_id: string
@@ -1374,6 +1852,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_category_comparison: {
+        Args: {
+          p_month: number
+          p_user_id: string
+          p_year: number
+        }
+        Returns: Json
+      }
+      get_dashboard_summary: {
+        Args: {
+          p_month: number
+          p_user_id: string
+          p_year: number
+        }
+        Returns: Json
+      }
+      get_money_flow: {
+        Args: {
+          p_month: number
+          p_user_id: string
+          p_year: number
+        }
+        Returns: Json
+      }
       get_platform_metrics: { Args: never; Returns: Json }
       get_user_stats: {
         Args: never
